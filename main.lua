@@ -84,9 +84,14 @@ _G.KuroAutoFarm = false; _G.KuroAutoSecret = false; _G.KuroAutoBuso = false
 _G.KuroAutoKen = false; _G.KuroRaidBuyChip = false; _G.KuroRaidFarm = false
 _G.KuroRaidKill = false; _G.KuroRaidStart = false; _G.KuroRaidAwake = false
 
+local GLOBAL_KEYS = {
+    "KuroAutoFarm","KuroAutoSecret","KuroAutoBuso","KuroAutoKen",
+    "KuroRaidBuyChip","KuroRaidFarm","KuroRaidKill","KuroRaidStart","KuroRaidAwake"
+}
+
 local IsMinimized = false
 local CurrentTab = "Status"
-local CurrentTheme = SaveData.Theme
+local CurrentTheme = SaveData.Theme or "Gold"
 
 local C = {
     bg = Themes[CurrentTheme].bg, surface = Themes[CurrentTheme].surface, surfaceAlt = Themes[CurrentTheme].surfaceAlt,
@@ -266,12 +271,13 @@ end
 local function updateScale()
     local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
     if not vp then return end
-    local scaleX = (vp.X * 0.9) / 500
-    local scaleY = (vp.Y * 0.9) / 380
+    local scaleX = (vp.X * 0.92) / 500
+    local scaleY = (vp.Y * 0.92) / 380
     local scale = math.clamp(math.min(scaleX, scaleY), 0.4, 1.1)
     uiScale.Scale = scale
+
     if isPortrait() then
-        main.Size = UDim2.fromOffset(400, 500)
+        main.Size = UDim2.fromOffset(360, 520)
     else
         main.Size = UDim2.fromOffset(500, 380)
     end
@@ -305,7 +311,7 @@ local headerFix = Instance.new("Frame") headerFix.Size = UDim2.new(1, 0, 0, 10) 
 registerTheme(headerFix, "BackgroundColor3", "surface")
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -180, 1, 0) title.Position = UDim2.fromOffset(16, 0)
+title.Size = UDim2.new(1, -140, 1, 0) title.Position = UDim2.fromOffset(16, 0)
 title.BackgroundTransparency = 1 title.Text = "KURO HUB"
 title.TextColor3 = C.text title.Font = Enum.Font.GothamBold
 title.TextSize = 15 title.TextXAlignment = Enum.TextXAlignment.Left title.ZIndex = 3 title.Parent = header
@@ -335,24 +341,46 @@ local minBtn = createHeaderBtn("—", C.accent)
 local closeBtn = createHeaderBtn("X", Color3.fromRGB(200, 70, 90))
 
 local tabBar = Instance.new("Frame")
-tabBar.Size = UDim2.new(1, -32, 0, 30) tabBar.Position = UDim2.fromOffset(16, 60)
-tabBar.BackgroundTransparency = 1 tabBar.ZIndex = 2 tabBar.Parent = main
+tabBar.Size = UDim2.new(1, -32, 0, 34)
+tabBar.Position = UDim2.fromOffset(16, 60)
+tabBar.BackgroundTransparency = 1
+tabBar.ZIndex = 2
+tabBar.ClipsDescendants = true
+tabBar.Parent = main
+
 local tabScroll = Instance.new("ScrollingFrame")
-tabScroll.Size = UDim2.fromScale(1, 1) tabScroll.BackgroundTransparency = 1 tabScroll.ScrollBarThickness = 0
+tabScroll.Size = UDim2.fromScale(1, 1)
+tabScroll.BackgroundTransparency = 1
+tabScroll.ScrollBarThickness = 0
 tabScroll.AutomaticCanvasSize = Enum.AutomaticSize.X
-tabScroll.CanvasSize = UDim2.new(0, 0, 0, 0) tabScroll.Parent = tabBar
-local tabLayout = Instance.new("UIListLayout") tabLayout.FillDirection = Enum.FillDirection.Horizontal tabLayout.Padding = UDim.new(0, 4) tabLayout.Parent = tabScroll
+tabScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+tabScroll.ScrollingDirection = Enum.ScrollingDirection.X
+tabScroll.Parent = tabBar
+
+local tabLayout = Instance.new("UIListLayout")
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.Padding = UDim.new(0, 4)
+tabLayout.Parent = tabScroll
 
 local content = Instance.new("Frame")
-content.Size = UDim2.new(1, -32, 1, -110) content.Position = UDim2.fromOffset(16, 100)
-content.BackgroundTransparency = 1 content.ZIndex = 2 content.Parent = main
+content.Size = UDim2.new(1, -32, 1, -110)
+content.Position = UDim2.fromOffset(16, 100)
+content.BackgroundTransparency = 1
+content.ZIndex = 2
+content.ClipsDescendants = true
+content.Parent = main
 
 local pages = {}
 local function makePage(name)
     local scroll = Instance.new("ScrollingFrame")
-    scroll.Size = UDim2.fromScale(1, 1) scroll.BackgroundTransparency = 1 scroll.BorderSizePixel = 0
-    scroll.ScrollBarThickness = 2 scroll.ScrollBarImageColor3 = C.border
-    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y scroll.Visible = false scroll.Parent = content
+    scroll.Size = UDim2.fromScale(1, 1)
+    scroll.BackgroundTransparency = 1
+    scroll.BorderSizePixel = 0
+    scroll.ScrollBarThickness = 2
+    scroll.ScrollBarImageColor3 = C.border
+    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scroll.Visible = false
+    scroll.Parent = content
     registerTheme(scroll, "ScrollBarImageColor3", "border")
     local grid = Instance.new("UIListLayout") grid.Padding = UDim.new(0, 8) grid.Parent = scroll
     local pad = Instance.new("UIPadding") pad.PaddingRight = UDim.new(0, 6) pad.Parent = scroll
@@ -376,13 +404,19 @@ end
 
 local tabWidth = 80
 local vp0 = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
-if vp0 and vp0.X < 800 then tabWidth = 60 end
+if vp0 and vp0.X < 800 then tabWidth = 55 end
 
 for _, tName in ipairs(menuTabs) do
     local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, tabWidth, 1, 0) btn.BackgroundColor3 = C.surface btn.BackgroundTransparency = 0.5
-    btn.AutoButtonColor = false btn.Text = string.upper(tName) btn.TextColor3 = C.textMuted
-    btn.Font = Enum.Font.GothamSemibold btn.TextSize = 9 btn.Parent = tabScroll
+    btn.Size = UDim2.new(0, tabWidth, 1, 0)
+    btn.BackgroundColor3 = C.surface
+    btn.BackgroundTransparency = 0.5
+    btn.AutoButtonColor = false
+    btn.Text = string.upper(tName)
+    btn.TextColor3 = C.textMuted
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextSize = 9
+    btn.Parent = tabScroll
     local c = Instance.new("UICorner") c.CornerRadius = UDim.new(1, 0) c.Parent = btn
     btn.MouseButton1Click:Connect(function() switchTab(tName) end)
     tabButtons[tName] = btn
@@ -392,17 +426,46 @@ local statusGui = pages["Status"]
 statusGui.AutomaticCanvasSize = Enum.AutomaticSize.Y
 statusGui.ScrollBarThickness = 0
 
-local profileContainer = Instance.new("Frame") profileContainer.Size = UDim2.new(1, -10, 0, 50) profileContainer.BackgroundTransparency = 1 profileContainer.Parent = statusGui
-local avatar = Instance.new("ImageLabel") avatar.Size = UDim2.fromOffset(44, 44) avatar.BackgroundColor3 = C.surface avatar.Image = "rbxthumb://type=AvatarHeadShot&id=" .. LP.UserId .. "&w=150&h=150" avatar.Parent = profileContainer
+local profileContainer = Instance.new("Frame")
+profileContainer.Size = UDim2.new(1, -10, 0, 50)
+profileContainer.BackgroundTransparency = 1
+profileContainer.Parent = statusGui
+
+local avatar = Instance.new("ImageLabel")
+avatar.Size = UDim2.fromOffset(44, 44)
+avatar.BackgroundColor3 = C.surface
+avatar.Image = "rbxthumb://type=AvatarHeadShot&id=" .. LP.UserId .. "&w=150&h=150"
+avatar.Parent = profileContainer
 registerTheme(avatar, "BackgroundColor3", "surface")
+
 local avCorner = Instance.new("UICorner") avCorner.CornerRadius = UDim.new(1, 0) avCorner.Parent = avatar
 local avStroke = Instance.new("UIStroke") avStroke.Color = C.accent avStroke.Thickness = 1 avStroke.Transparency = 0.3 avStroke.Parent = avatar
 registerTheme(avStroke, "Color", "accent")
 
-local greet = Instance.new("TextLabel") greet.Size = UDim2.new(1, -60, 0, 20) greet.Position = UDim2.fromOffset(54, 4) greet.BackgroundTransparency = 1 greet.Text = "Welcome, " .. LP.DisplayName greet.TextColor3 = C.text greet.Font = Enum.Font.GothamBold greet.TextSize = 14 greet.TextXAlignment = Enum.TextXAlignment.Left greet.Parent = profileContainer
+local greet = Instance.new("TextLabel")
+greet.Size = UDim2.new(1, -60, 0, 20)
+greet.Position = UDim2.fromOffset(54, 4)
+greet.BackgroundTransparency = 1
+greet.Text = "Welcome, " .. LP.DisplayName
+greet.TextColor3 = C.text
+greet.Font = Enum.Font.GothamBold
+greet.TextSize = 14
+greet.TextXAlignment = Enum.TextXAlignment.Left
+greet.TextTruncate = Enum.TextTruncate.AtEnd
+greet.Parent = profileContainer
 registerTheme(greet, "TextColor3", "text")
 
-local subGreet = Instance.new("TextLabel") subGreet.Size = UDim2.new(1, -60, 0, 14) subGreet.Position = UDim2.fromOffset(54, 24) subGreet.BackgroundTransparency = 1 subGreet.Text = "@" .. LP.Name subGreet.TextColor3 = C.accent subGreet.Font = Enum.Font.Gotham subGreet.TextSize = 10 subGreet.TextXAlignment = Enum.TextXAlignment.Left subGreet.Parent = profileContainer
+local subGreet = Instance.new("TextLabel")
+subGreet.Size = UDim2.new(1, -60, 0, 14)
+subGreet.Position = UDim2.fromOffset(54, 24)
+subGreet.BackgroundTransparency = 1
+subGreet.Text = "@" .. LP.Name
+subGreet.TextColor3 = C.accent
+subGreet.Font = Enum.Font.Gotham
+subGreet.TextSize = 10
+subGreet.TextXAlignment = Enum.TextXAlignment.Left
+subGreet.TextTruncate = Enum.TextTruncate.AtEnd
+subGreet.Parent = profileContainer
 registerTheme(subGreet, "TextColor3", "accent")
 
 local function createBigBox(titleText)
@@ -516,6 +579,7 @@ confirmFrame.BackgroundColor3 = C.surface
 confirmFrame.Visible = false
 confirmFrame.ZIndex = 10
 confirmFrame.Active = true
+confirmFrame.Modal = true
 confirmFrame.Parent = main
 registerTheme(confirmFrame, "BackgroundColor3", "surface")
 
@@ -660,10 +724,6 @@ gui.Destroying:Connect(function()
     disconnectAll()
     for _, key in ipairs(GLOBAL_KEYS) do _G[key] = false end
 end)
-
-if not isValidGame then
-    warn("[Kuro-Hub] Script ini hanya untuk Blox Fruits!")
-end
 
 switchTab("Status")
 applyTheme(CurrentTheme)
