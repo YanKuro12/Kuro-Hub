@@ -262,7 +262,6 @@ function Scripts.UseSkills()
     end)
 end
 
--- Loop Buffs: Auto Buso, Auto Ken, Auto Race V3 & V4
 task.spawn(function()
     while task.wait(0.8) do
         pcall(function()
@@ -305,7 +304,6 @@ task.spawn(function()
     end
 end)
 
--- Loop Utama Auto Farm
 function Scripts.StartAutoFarm()
     task.spawn(function()
         while task.wait(0.12) do
@@ -375,7 +373,6 @@ function Scripts.StartAutoFarm()
                         Scripts.StopTween()
                         root.CFrame = attackCFrame
 
-                        -- Basic Attack wajib untuk Melee, atau saat toggle Basic Attack aktif
                         if weaponType == "Melee" or _G.KuroBasicAttack then
                             Scripts.DoBasicAttack()
                         end
@@ -394,6 +391,54 @@ function Scripts.StartAutoFarm()
 end
 
 Scripts.StartAutoFarm()
+
+Scripts.IslandEvents = {
+    ["Mirage Island"] = { loc = "Mirage Island", map = "MysticIsland", yOffset = 180 },
+    ["Kitsune Island"] = { loc = "Kitsune Island", map = "KitsuneIsland", yOffset = 100 },
+    ["Prehistoric Island"] = { loc = "Prehistoric Island", map = "PrehistoricIsland", yOffset = 120 },
+    ["Frozen Dimension"] = { loc = "Frozen Dimension", map = "FrozenDimension", yOffset = 100 }
+}
+
+function Scripts.GetIslandEventCFrame(eventName)
+    local info = Scripts.IslandEvents[eventName]
+    if not info then return nil end
+
+    local worldOrigin = Workspace:FindFirstChild("_WorldOrigin")
+    local locations = worldOrigin and worldOrigin:FindFirstChild("Locations")
+    local locObj = locations and locations:FindFirstChild(info.loc)
+    if locObj and locObj:IsA("BasePart") then
+        return locObj.CFrame + Vector3.new(0, info.yOffset, 0)
+    end
+
+    local map = Workspace:FindFirstChild("Map")
+    local mapObj = map and map:FindFirstChild(info.map)
+    if mapObj then
+        local pivot = mapObj:IsA("Model") and mapObj:GetPivot() or mapObj.CFrame
+        return pivot + Vector3.new(0, info.yOffset, 0)
+    end
+
+    return nil
+end
+
+function Scripts.TeleportToIslandEvent(eventName)
+    local targetCF = Scripts.GetIslandEventCFrame(eventName)
+    if targetCF then
+        Scripts.TweenTo(targetCF, _G.KuroTweenSpeed)
+        return true
+    end
+    return false
+end
+
+task.spawn(function()
+    while task.wait(1.5) do
+        if _G.KuroAutoIslandEvent and _G.KuroSelectedIslandEvent then
+            pcall(function()
+                Scripts.TeleportToIslandEvent(_G.KuroSelectedIslandEvent)
+            end)
+        end
+    end
+end)
+
 
 local HttpService = game:GetService("HttpService")
 local TeleportService = game:GetService("TeleportService")
