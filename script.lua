@@ -395,4 +395,101 @@ end
 
 Scripts.StartAutoFarm()
 
+local HttpService = game:GetService("HttpService")
+local TeleportService = game:GetService("TeleportService")
+
+Scripts.Islands = {
+    [1] = {
+        ["Starter Island (Pirate)"] = CFrame.new(1071, 16, 1426),
+        ["Starter Island (Marine)"] = CFrame.new(-2573, 7, 2046),
+        ["Jungle"] = CFrame.new(-1249, 11, 341),
+        ["Pirate Village"] = CFrame.new(-1122, 4, 3855),
+        ["Desert"] = CFrame.new(1094, 6, 4192),
+        ["Middle Town"] = CFrame.new(-655, 7, 1436),
+        ["Frozen Village"] = CFrame.new(1198, 27, -1211),
+        ["Marineford"] = CFrame.new(-4505, 20, 4260),
+        ["Skylands"] = CFrame.new(-4970, 717, -2622),
+        ["Prison"] = CFrame.new(4854, 5, 740),
+        ["Colosseum"] = CFrame.new(-1428, 7, -3014),
+        ["Magma Village"] = CFrame.new(-5231, 8, 8467),
+        ["Underwater City"] = CFrame.new(61163, 11, 1819),
+        ["Fountain City"] = CFrame.new(5132, 4, 4037)
+    },
+    [2] = {
+        ["Kingdom of Rose"] = CFrame.new(-387, 73, 17),
+        ["Cafe"] = CFrame.new(-380, 77, 255),
+        ["Green Zone"] = CFrame.new(-2448, 73, -3210),
+        ["Graveyard"] = CFrame.new(-5411, 48, -721),
+        ["Snow Mountain"] = CFrame.new(609, 401, -5372),
+        ["Hot and Cold"] = CFrame.new(-6026, 15, -5071),
+        ["Cursed Ship"] = CFrame.new(923, 125, 32885),
+        ["Ice Castle"] = CFrame.new(5400, 28, -6236),
+        ["Forgotten Island"] = CFrame.new(-3043, 238, -10191)
+    },
+    [3] = {
+        ["Port Town"] = CFrame.new(-290, 6, 5343),
+        ["Hydra Island"] = CFrame.new(5228, 604, 345),
+        ["Great Tree"] = CFrame.new(2681, 1682, -7190),
+        ["Floating Turtle"] = CFrame.new(-13274, 332, -7769),
+        ["Castle on the Sea"] = CFrame.new(-5074, 314, -3150),
+        ["Haunted Castle"] = CFrame.new(-9515, 142, 5535),
+        ["Sea of Treats"] = CFrame.new(-2021, 38, -12028),
+        ["Tiki Outpost"] = CFrame.new(-16218, 9, 445)
+    }
+}
+
+function Scripts.TeleportToIsland(islandName)
+    local sea = Scripts.GetCurrentSea()
+    local target = Scripts.Islands[sea] and Scripts.Islands[sea][islandName]
+    if target then
+        Scripts.TweenTo(target, _G.KuroTweenSpeed)
+    end
+end
+
+function Scripts.TeleportToNPC(npcName)
+    if not npcName or npcName == "" then return end
+    local folders = { Workspace:FindFirstChild("NPCs"), ReplicatedStorage:FindFirstChild("NPCs") }
+    for _, folder in ipairs(folders) do
+        if folder then
+            for _, npc in ipairs(folder:GetChildren()) do
+                if string.find(string.lower(npc.Name), string.lower(npcName), 1, true) then
+                    local root = npc:FindFirstChild("HumanoidRootPart") or npc.PrimaryPart
+                    local targetCF = root and root.CFrame or npc:GetPivot()
+                    Scripts.TweenTo(targetCF * CFrame.new(0, 3, 3), _G.KuroTweenSpeed)
+                    return
+                end
+            end
+        end
+    end
+end
+
+function Scripts.RejoinServer()
+    TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
+end
+
+function Scripts.ServerHop()
+    pcall(function()
+        local url = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"
+        local response = HttpService:JSONDecode(game:HttpGet(url))
+        if response and response.data then
+            for _, server in ipairs(response.data) do
+                if server.id ~= game.JobId and tonumber(server.playing) < tonumber(server.maxPlayers) then
+                    TeleportService:TeleportToPlaceInstance(game.PlaceId, server.id, LP)
+                    break
+                end
+            end
+        end
+    end)
+end
+
+function Scripts.JoinByJobId(jobId)
+    local cleanId = string.gsub(tostring(jobId or ""), "%s+", "")
+    if cleanId ~= "" then
+        TeleportService:TeleportToPlaceInstance(game.PlaceId, cleanId, LP)
+    end
+end
+
+_G.KuroScripts = Scripts
+
+
 return Scripts
