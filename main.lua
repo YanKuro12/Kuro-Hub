@@ -8,6 +8,7 @@ local Components = KuroLib.Components
 local Window = KuroLib.Window
 local Webhook = KuroLib.Webhook
 local Events = KuroLib.Events
+local QuestData = KuroLib.Quest
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
