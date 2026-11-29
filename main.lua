@@ -1,4 +1,4 @@
-local LibraryURL = "https://raw.githubusercontent.com/YanKuro12/Kuro-Hub/main/Library/main.lua"
+local LibraryURL = "https://raw.githubusercontent.com/YanKuro12/Library/main/main.lua"
 local ScriptsURL = "https://raw.githubusercontent.com/YanKuro12/Kuro-Hub/main/script.lua"
 
 local KuroLib = loadstring(game:HttpGet(LibraryURL))()
