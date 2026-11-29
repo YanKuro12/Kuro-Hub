@@ -22,14 +22,14 @@ local CurrentQuestName = nil
 
 local SAVE_FOLDER = "Kuro-Hub"
 local SAVE_FILE = SAVE_FOLDER .. "/config.json"
-local SaveData = { Theme = "Gold", Toggles = {} }
+local SaveData = { Theme = "KuroDark", Toggles = {} }
 
 local function LoadConfig()
     if isfolder and isfile and readfile then
         if not isfolder(SAVE_FOLDER) then makefolder(SAVE_FOLDER) end
         local ok, data = pcall(function() return HttpService:JSONDecode(readfile(SAVE_FILE)) end)
         if ok and type(data) == "table" then
-            SaveData.Theme = data.Theme or "Gold"
+            SaveData.Theme = data.Theme or "KuroDark"
             SaveData.Toggles = data.Toggles or {}
         end
     end
@@ -50,18 +50,17 @@ local FarmTab = KuroWindow:AddTab("Auto Farm")
 local RaidTab = KuroWindow:AddTab("Raid")
 local SettingsTab = KuroWindow:AddTab("Settings")
 
-HomeTab:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 10)
 local SearchBar = Components.CreateSearchBar(HomeTab, Theme, "Search stats...", function(text) end)
 
 local StatsFrame = Instance.new("Frame")
-StatsFrame.Size = UDim2.new(1, 0, 0, 0)
-StatsFrame.AutomaticSize = Enum.AutomaticSize.Y
+StatsFrame.Size = UDim2.new(1, 0, 0, 140)
 StatsFrame.BackgroundTransparency = 1
 StatsFrame.Parent = HomeTab
 
 local Grid = Instance.new("UIGridLayout")
-Grid.CellSize = UDim2.new(0.5, -6, 0, 70)
+Grid.CellSize = UDim2.new(0.5, -5, 0, 65)
 Grid.CellPadding = UDim2.fromOffset(10, 10)
+Grid.FillDirectionMaxCells = 2
 Grid.Parent = StatsFrame
 
 local LevelStat = Components.CreateStatCard(StatsFrame, Theme, "Level")
@@ -137,8 +136,9 @@ task.spawn(function()
         
         if _G.KuroAutoBuso and LP.Character then
             if not LP.Character:FindFirstChild("HasBuso") then
-                local CommF = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes"):FindFirstChild("CommF_")
-                if CommF then CommF:InvokeServer("Buso") end
+                local Remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+                local CommF = Remotes and Remotes:FindFirstChild("CommF_")
+                if CommF then pcall(function() CommF:InvokeServer("Buso") end) end
             end
         end
     end
