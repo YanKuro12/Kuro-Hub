@@ -11,23 +11,32 @@ local Webhook = KuroLib.Webhook
 local Events = KuroLib.Events
 local QuestData = KuroLib.Quest
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local LP = Players.LocalPlayer
 
 local KuroWindow = Window.Create(Theme, Components)
 
-local HomeTab = KuroWindow:AddTab("Home")
-local FarmTab = KuroWindow:AddTab("Auto Farm")
-local SettingsTab = KuroWindow:AddTab("Settings")
+local Tabs = {
+    "Status", "Farm", "Farm Settings", "Boss Farm", "Prioritas Farm", 
+    "Misc Farm", "Quest", "Items", "Raid", "Dungeon", 
+    "Sea Event", "Island Event", "Race", "Fruit", "Teleport", 
+    "Shop", "Pvp", "Settings"
+}
 
--- Konten Home (Statistik)
-local LevelStat = Components.CreateStatCard(HomeTab, Theme, "Level")
+local TabObjects = {}
+for _, tabName in ipairs(Tabs) do
+    TabObjects[tabName] = KuroWindow:AddTab(tabName)
+end
+
+-- Isi Tab Status (Statistik)
+local LevelStat = Components.CreateStatCard(TabObjects["Status"], Theme, "Level")
 LevelStat.card.Position = UDim2.fromOffset(10, 10)
-LevelStat.card.Size = UDim2.fromOffset(180, 60)
+LevelStat.card.Size = UDim2.fromOffset(200, 65)
 
-local BeliStat = Components.CreateStatCard(HomeTab, Theme, "Beli")
-BeliStat.card.Position = UDim2.fromOffset(200, 10)
-BeliStat.card.Size = UDim2.fromOffset(180, 60)
+local BeliStat = Components.CreateStatCard(TabObjects["Status"], Theme, "Beli")
+BeliStat.card.Position = UDim2.fromOffset(220, 10)
+BeliStat.card.Size = UDim2.fromOffset(200, 65)
 
 task.spawn(function()
     while task.wait(1) do
@@ -41,19 +50,21 @@ task.spawn(function()
     end
 end)
 
--- Konten Auto Farm
-local Toggle1 = Components.CreateToggle(FarmTab, Theme, "Auto Farm Level", "Teleport & attack mobs", false, function(state)
+local FarmCard = Components.CreateCard(TabObjects["Farm"], Theme, "Auto Farm")
+FarmCard.Position = UDim2.fromOffset(10, 10)
+FarmCard.Size = UDim2.fromOffset(400, 180)
+
+local Toggle1 = Components.CreateToggle(FarmCard, Theme, "Auto Farm Level", "Teleport & attack mobs based on level", false, function(state)
     _G.KuroAutoFarm = state
     if state then
         Scripts.AutoFarm(QuestData, nil)
     end
 end)
-Toggle1.card.Position = UDim2.fromOffset(10, 10)
-Toggle1.card.Size = UDim2.fromOffset(360, 50)
+Toggle1.card.Position = UDim2.fromOffset(10, 40)
+Toggle1.card.Size = UDim2.fromOffset(380, 50)
 
--- Konten Settings (Webhook)
-local WebhookBox = Components.CreateTextbox(SettingsTab, Theme, "Webhook URL", "Paste link Discord", "https://discord.com/...", "", function(text)
-    print("Webhook diset:", text)
+local Toggle2 = Components.CreateToggle(FarmCard, Theme, "Auto Chest", "Teleport to closest chest", false, function(state)
+    _G.KuroAutoChest = state
 end)
-WebhookBox.Parent.Position = UDim2.fromOffset(10, 10)
-WebhookBox.Parent.Size = UDim2.fromOffset(360, 75)
+Toggle2.card.Position = UDim2.fromOffset(10, 100)
+Toggle2.card.Size = UDim2.fromOffset(380, 50)
