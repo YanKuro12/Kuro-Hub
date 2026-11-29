@@ -88,30 +88,35 @@ local function formatTime(seconds)
     )
 end
 
-local function findLocation(...)
-    local origins = { workspace }
-    local map = workspace:FindFirstChild("Map")
+local function findLocation(locationName, mapModelName)
     local worldOrigin = workspace:FindFirstChild("_WorldOrigin")
     local locations = worldOrigin and worldOrigin:FindFirstChild("Locations")
-
-    if map then
-        table.insert(origins, map)
-    end
-    if locations then
-        table.insert(origins, locations)
+    if locations and locations:FindFirstChild(locationName) then
+        return true
     end
 
-    for _, parent in ipairs(origins) do
-        for _, name in ipairs({...}) do
-            local obj = parent:FindFirstChild(name)
-            if obj then
-                return obj
-            end
-        end
+    local map = workspace:FindFirstChild("Map")
+    if map and mapModelName and map:FindFirstChild(mapModelName) then
+        return true
     end
 
-    return nil
+    if workspace:FindFirstChild(locationName) or (mapModelName and workspace:FindFirstChild(mapModelName)) then
+        return true
+    end
+
+    return false
 end
+
+local MOON_TEXTURES = {
+    ["9709149431"] = "Full Moon (100%)",
+    ["9709149052"] = "Waxing Gibbous (75%)",
+    ["9709150401"] = "Waning Gibbous (75%)",
+    ["9709143733"] = "First Quarter (50%)",
+    ["9709149680"] = "Third Quarter (50%)",
+    ["9709135895"] = "Waxing Crescent (25%)",
+    ["9709139597"] = "Waning Crescent (25%)",
+    ["9709150086"] = "New Moon (0%)"
+}
 
 local function getMoonStatus()
     local sky = Lighting:FindFirstChildOfClass("Sky")
@@ -119,20 +124,11 @@ local function getMoonStatus()
         return "Unavailable"
     end
 
-    local tex = tostring(sky.MoonTextureId or "")
-    if string.find(tex, "9709149431", 1, true) then
-        return "Full Moon"
-    elseif string.find(tex, "9709149052", 1, true) then
-        return "Waxing Gibbous"
-    elseif string.find(tex, "9709143733", 1, true) then
-        return "First Quarter"
-    elseif string.find(tex, "9709150401", 1, true) then
-        return "Waning Gibbous"
-    elseif string.find(tex, "9709149680", 1, true) then
-        return "Third Quarter"
-    end
+    local moonId = string.match(tostring(sky.MoonTextureId or ""), "%d+")
+    local phase = MOON_TEXTURES[moonId] or "Unknown"
+    local isNight = (Lighting.ClockTime >= 18 or Lighting.ClockTime < 5)
 
-    return "Normal"
+    return phase .. (isNight and " [Night]" or " [Day]")
 end
 
 local function createGridSection(parent, titleText, layoutOrder)
@@ -258,55 +254,93 @@ local statMoon = Components.CreateStatCard(serverGrid, Theme, "Moon Status")
 
 safeSet(statPlaceId, game.PlaceId)
 
+local cachedCakeStatus = "Not Spawned"
+local cachedEliteCount = "Unavailable"
+local cachedKenExp = "Unavailable"
+
+-- Thread terpisah tiap 6 detik untuk remote CommF_ agar tidak membebani server/FPS
+task.spawn(function()
+    while true do
+        pcall(function()
+            local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+            local commF = remotes and remotes:FindFirstChild("CommF_")
+            if not commF or not LP.Character then
+                return
+            end
+
+            local cakeRes = commF:InvokeServer("CakePrinceSpawner")
+            if type(cakeRes) == "string" then
+                local left = string.match(cakeRes, "%d+")
+                if left then
+                    local killed = math.max(0, 500 - tonumber(left))
+                    cachedCakeStatus = killed .. "/500"
+                elseif string.find(string.lower(cakeRes), "open", 1, true) then
+                    cachedCakeStatus = "Portal Ready"
+                end
+            end
+
+            local eliteRes = commF:InvokeServer("EliteHunter", "Progress")
+            if type(eliteRes) == "string" then
+                local count = string.match(eliteRes, "%d+")
+                if count then
+                    cachedEliteCount = count .. " Defeated"
+                end
+            end
+
+            local kenRes = commF:InvokeServer("KenTalk", "Check")
+            if type(kenRes) == "number" or type(kenRes) == "string" then
+                cachedKenExp = tostring(kenRes)
+            end
+        end)
+
+        task.wait(6)
+    end
+end)
+
 local startTime = tick()
 
 task.spawn(function()
     while task.wait(1) do
         local success, err = pcall(function()
+            -- Account Data
             local data = LP:FindFirstChild("Data")
             if data then
                 local level = data:FindFirstChild("Level")
                 local beli = data:FindFirstChild("Beli")
                 local fragments = data:FindFirstChild("Fragments")
                 local race = data:FindFirstChild("Race")
-                local ken = data:FindFirstChild("Ken") or data:FindFirstChild("KenLevel")
-                local elite = data:FindFirstChild("EliteHunter") or data:FindFirstChild("EliteProgress")
 
                 safeSet(statLevel, level and tostring(level.Value) or "Unavailable")
                 safeSet(statBeli, beli and ("$" .. formatNumber(beli.Value)) or "Unavailable")
                 safeSet(statFragments, fragments and formatNumber(fragments.Value) or "Unavailable")
                 safeSet(statRace, race and tostring(race.Value) or "Unavailable")
-                safeSet(statKen, ken and tostring(ken.Value) or "Unavailable")
-                safeSet(statElite, elite and tostring(elite.Value) or "Unavailable")
-            else
-                safeSet(statLevel, "Unavailable")
-                safeSet(statBeli, "Unavailable")
-                safeSet(statFragments, "Unavailable")
-                safeSet(statRace, "Unavailable")
-                safeSet(statKen, "Unavailable")
-                safeSet(statElite, "Unavailable")
             end
 
+            safeSet(statKen, cachedKenExp)
+            safeSet(statElite, cachedEliteCount)
+
+            -- Server Data
             safeSet(statSession, formatTime(tick() - startTime))
             safeSet(statServerAge, formatTime(workspace.DistributedGameTime))
 
             local enemies = workspace:FindFirstChild("Enemies")
-            local cakeBoss = (enemies and enemies:FindFirstChild("Cake Prince"))
+            local doughKing = (enemies and enemies:FindFirstChild("Dough King"))
+                or ReplicatedStorage:FindFirstChild("Dough King")
+            local cakePrince = (enemies and enemies:FindFirstChild("Cake Prince"))
                 or ReplicatedStorage:FindFirstChild("Cake Prince")
-            safeSet(statCakePrince, cakeBoss and "Spawned" or "Not Spawned")
 
-            local mirage = findLocation("Mirage Island", "MirageIsland", "Mystic Island", "MysticIsland")
-            safeSet(statMirage, mirage and "Found" or "Not Found")
+            if doughKing then
+                safeSet(statCakePrince, "Dough King")
+            elseif cakePrince then
+                safeSet(statCakePrince, "Spawned")
+            else
+                safeSet(statCakePrince, cachedCakeStatus)
+            end
 
-            local prehistoric = findLocation("Prehistoric Island", "PrehistoricIsland")
-            safeSet(statPrehistoric, prehistoric and "Found" or "Not Found")
-
-            local frozen = findLocation("Frozen Dimension", "FrozenDimension")
-            safeSet(statFrozen, frozen and "Found" or "Not Found")
-
-            local kitsune = findLocation("Kitsune Island", "KitsuneIsland")
-            safeSet(statKitsune, kitsune and "Found" or "Not Found")
-
+            safeSet(statMirage, findLocation("Mirage Island", "MysticIsland") and "Found" or "Not Found")
+            safeSet(statPrehistoric, findLocation("Prehistoric Island", "PrehistoricIsland") and "Found" or "Not Found")
+            safeSet(statFrozen, findLocation("Frozen Dimension", "FrozenDimension") and "Found" or "Not Found")
+            safeSet(statKitsune, findLocation("Kitsune Island", "KitsuneIsland") and "Found" or "Not Found")
             safeSet(statMoon, getMoonStatus())
         end)
 
@@ -315,10 +349,6 @@ task.spawn(function()
         end
     end
 end)
-
--- ==========================================
--- 2. FARM TAB (2 Kolom)
--- ==========================================
 local farmLeft, farmRight = Components.CreateColumns(TabObjects["Farm"])
 
 local mainFarmSec = Components.CreateSection(farmLeft, Theme, "Main")
@@ -373,9 +403,6 @@ Components.CreateToggle(
     end
 )
 
--- ==========================================
--- 3. FARM SETTINGS TAB (2 Kolom)
--- ==========================================
 local fSetLeft, fSetRight = Components.CreateColumns(TabObjects["Farm Settings"])
 
 local hakiSec = Components.CreateSection(fSetLeft, Theme, "Haki & Buffs")
@@ -415,9 +442,6 @@ Components.CreateToggle(
     end
 )
 
--- ==========================================
--- 4. BOSS FARM & DUNGEON TAB (2 Kolom)
--- ==========================================
 local bossLeft, bossRight = Components.CreateColumns(TabObjects["Boss Farm"])
 
 local raidSec = Components.CreateSection(bossLeft, Theme, "Raid")
@@ -460,9 +484,6 @@ Components.CreateToggle(
     end
 )
 
--- ==========================================
--- 5. PRIORITAS FARM TAB (2 Kolom)
--- ==========================================
 local prioLeft, prioRight = Components.CreateColumns(TabObjects["Prioritas Farm"])
 
 local prioToggleSec = Components.CreateSection(prioLeft, Theme, "Priority Control")
@@ -495,9 +516,6 @@ Components.CreateDropdown(
     end
 )
 
--- ==========================================
--- 6. SETTINGS TAB (2 Kolom: Webhook & Theme)
--- ==========================================
 local settingsLeft, settingsRight = Components.CreateColumns(TabObjects["Settings"])
 
 _G.KuroWebhook = ""
