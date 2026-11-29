@@ -60,8 +60,8 @@ StatsFrame.BackgroundTransparency = 1
 StatsFrame.Parent = HomeTab
 
 local Grid = Instance.new("UIGridLayout")
-Grid.CellSize = UDim2.new(0.48, 0, 0, 45)
-Grid.CellPadding = UDim2.fromOffset(5, 5)
+Grid.CellSize = UDim2.new(0.5, -6, 0, 70)
+Grid.CellPadding = UDim2.fromOffset(10, 10)
 Grid.Parent = StatsFrame
 
 local LevelStat = Components.CreateStatCard(StatsFrame, Theme, "Level")
