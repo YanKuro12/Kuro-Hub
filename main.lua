@@ -1,5 +1,7 @@
 local LibraryURL = "https://raw.githubusercontent.com/YanKuro12/Kuro-Hub/main/Library/main.lua"
 local KuroLib = loadstring(game:HttpGet(LibraryURL))()
+local ScriptsURL = "https://raw.githubusercontent.com/YanKuro12/Kuro-Hub/main/script.lua"
+local Scripts = loadstring(game:HttpGet(ScriptsURL))()
 
 local Theme = KuroLib.Theme
 local Components = KuroLib.Components
