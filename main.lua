@@ -17,11 +17,47 @@ local Events = KuroLib.Events
 local QuestData = KuroLib.Quest
 _G.KuroQuest = QuestData
 
-local KuroWindow = Window.Create(Theme, Components)
-for key, value in pairs(KuroWindow) do
-    print("[KuroWindow]", key, typeof(value), value)
+_G.KuroPH = _G.KuroPH or {
+    FindPrehistoric = false,
+    StartPrehistoric = false,
+    InstantKillGolem = false,
+    AvoidCrater = true,
+    AutoCollectBones = false,
+    AutoCollectEgg = false,
+    IgnoreBones = false,
+    IgnoreEggs = false,
+    CraftMagnet = false,
+    ResetAfter = false
+}
+
+_G.KuroEvents = _G.KuroEvents or {
+    FindKitsune = false,
+    CollectEmber = false,
+    TradeEmber = false,
+    KitsuneStatue = false,
+    FindMirage = false,
+    MirageHighest = false,
+    CollectBlueGear = false,
+    TradeSpy = false,
+    FindGate = false,
+    OpenGate = false,
+    KillLeviathan = false,
+    SpreadDamage = false,
+    DamagePerSegment = 30000,
+    ShootHeart = false,
+    DeliverHeart = false,
+    HeartDest = "Tiki",
+    SelectedBoat = "Beast Hunter",
+    IgniteTorches = false
+}
+
+local function stopFlyIfOff(state)
+    if not state and _G.KuroScripts then
+        _G.KuroScripts.StopTween()
+    end
 end
 
+local KuroWindow = Window.Create(Theme, Components)
 
 local Tabs = {
     { Name = "Status", Icon = "rbxassetid://10723407389" },
@@ -361,6 +397,7 @@ Components.CreateToggle(
     false,
     function(state)
         _G.KuroAutoFarm = state
+        stopFlyIfOff(state)
     end
 )
 
@@ -400,6 +437,7 @@ Components.CreateToggle(
     false,
     function(state)
         _G.KuroAutoMastery = state
+        stopFlyIfOff(state)
     end
 )
 
@@ -425,13 +463,15 @@ Components.CreateToggle(combatSec, Theme, "Use Skills (Non-Melee)", "Optional Z/
 end)
 
 local distSec = Components.CreateSection(fSetLeft, Theme, "Position Offset")
-_G.KuroDistX, _G.KuroDistY, _G.KuroDistZ = 0, 10, 0
+_G.KuroDistX, _G.KuroDistY, _G.KuroDistZ = 0, 18, 0
+_G.KuroFarmHeight = 18
 
 Components.CreateSlider(distSec, Theme, "Distance X", "Left/Right offset", -20, 20, 1, 0, function(v)
     _G.KuroDistX = v
 end)
-Components.CreateSlider(distSec, Theme, "Distance Y", "Height above NPC", -20, 20, 1, 10, function(v)
+Components.CreateSlider(distSec, Theme, "Distance Y", "Height above NPC", 5, 35, 1, 18, function(v)
     _G.KuroDistY = v
+    _G.KuroFarmHeight = v
 end)
 Components.CreateSlider(distSec, Theme, "Distance Z", "Front/Back offset", -20, 20, 1, 0, function(v)
     _G.KuroDistZ = v
@@ -547,6 +587,7 @@ Components.CreateToggle(
     false,
     function(state)
         _G.KuroAutoRaid = state
+        stopFlyIfOff(state)
     end
 )
 
@@ -574,6 +615,7 @@ Components.CreateToggle(
     false,
     function(state)
         _G.KuroAutoDungeon = state
+        stopFlyIfOff(state)
     end
 )
 
@@ -705,23 +747,131 @@ Components.CreateDropdown(ieAutoSec, Theme, "Target Event", "Select sea event is
 end)
 Components.CreateToggle(ieAutoSec, Theme, "Auto Tween to Event", "Fly automatically when island spawns", false, function(s)
     _G.KuroAutoIslandEvent = s
-    if not s and _G.KuroScripts then
-        _G.KuroScripts.StopTween()
-    end
+    stopFlyIfOff(s)
 end)
 Components.CreateButton(ieAutoSec, Theme, "Stop Tween", "Cancel active movement", "Stop", function()
     if _G.KuroScripts then _G.KuroScripts.StopTween() end
 end)
 
-local ieQuickSec = Components.CreateSection(ieRight, Theme, "Quick Teleport (If Spawned)")
-for _, evName in ipairs(eventList) do
-    Components.CreateButton(ieQuickSec, Theme, evName, "Teleport directly to " .. evName, "Find", function()
-        if _G.KuroScripts then
-            _G.KuroScripts.TeleportToIslandEvent(evName)
-        end
-    end)
-end
+local leviSec = Components.CreateSection(ieLeft, Theme, "Leviathan")
+Components.CreateToggle(leviSec, Theme, "Auto Kill Leviathan", "Hover above & attack Leviathan", false, function(s)
+    _G.KuroEvents.KillLeviathan = s
+    stopFlyIfOff(s)
+end)
+Components.CreateToggle(leviSec, Theme, "Spread Damage Across Segments", "Rotate segments after threshold", false, function(s)
+    _G.KuroEvents.SpreadDamage = s
+end)
+Components.CreateSlider(leviSec, Theme, "Damage Per Segment", "Damage limit before switching segment", 5000, 100000, 2500, 30000, function(v)
+    _G.KuroEvents.DamagePerSegment = v
+end)
+Components.CreateToggle(leviSec, Theme, "Auto Find Leviathan Gate", "Tween to Frozen Dimension gate", false, function(s)
+    _G.KuroEvents.FindGate = s
+    stopFlyIfOff(s)
+end)
+Components.CreateToggle(leviSec, Theme, "Auto Open Gate", "Trigger gate interaction", false, function(s)
+    _G.KuroEvents.OpenGate = s
+end)
+Components.CreateToggle(leviSec, Theme, "Auto Trade Spy", "Bribe Spy NPC automatically", false, function(s)
+    _G.KuroEvents.TradeSpy = s
+end)
 
+local heartSec = Components.CreateSection(ieLeft, Theme, "Leviathan Heart")
+Components.CreateToggle(heartSec, Theme, "Auto Shoot Leviathan Heart", "Harpoon the dropped heart", false, function(s)
+    _G.KuroEvents.ShootHeart = s
+    stopFlyIfOff(s)
+end)
+Components.CreateToggle(heartSec, Theme, "Auto Deliver Leviathan Heart", "Guide boat with heart to target", false, function(s)
+    _G.KuroEvents.DeliverHeart = s
+end)
+Components.CreateDropdown(heartSec, Theme, "Heart Delivery Destination", "Select delivery island", { "Tiki", "Hydra" }, "Tiki", function(v)
+    _G.KuroEvents.HeartDest = v
+end)
+local boatDrop = Components.CreateDropdown(heartSec, Theme, "Select Boat", "Choose active boat", { "Beast Hunter" }, "Beast Hunter", function(v)
+    _G.KuroEvents.SelectedBoat = v
+end)
+Components.CreateButton(heartSec, Theme, "Refresh Boat List", "Rescan spawned boats in map", "Refresh", function()
+    if _G.KuroScripts and boatDrop and boatDrop.Refresh then
+        boatDrop:Refresh(_G.KuroScripts.GetBoatNames())
+    end
+end)
+Components.CreateToggle(heartSec, Theme, "Auto Ignite Hydra Torches", "Light torches around Hydra Island", false, function(s)
+    _G.KuroEvents.IgniteTorches = s
+    stopFlyIfOff(s)
+end)
+
+local kitSec = Components.CreateSection(ieRight, Theme, "Kitsune Event")
+Components.CreateToggle(kitSec, Theme, "Auto Collect Azure Ember", "Gather floating Azure Embers", false, function(s)
+    _G.KuroEvents.CollectEmber = s
+    stopFlyIfOff(s)
+end)
+Components.CreateToggle(kitSec, Theme, "Auto Trade Azure Ember", "Offer embers at Kitsune Shrine", false, function(s)
+    _G.KuroEvents.TradeEmber = s
+    stopFlyIfOff(s)
+end)
+Components.CreateButton(kitSec, Theme, "Teleport Kitsune Island", "Tween directly to Kitsune Island", "Go", function()
+    if _G.KuroScripts then _G.KuroScripts.TeleportToIslandEvent("Kitsune Island") end
+end)
+Components.CreateToggle(kitSec, Theme, "Auto Find Kitsune Island", "Fly automatically when spawned", false, function(s)
+    _G.KuroEvents.FindKitsune = s
+    stopFlyIfOff(s)
+end)
+Components.CreateToggle(kitSec, Theme, "Auto Kitsune Statue", "Interact with Kitsune Statue", false, function(s)
+    _G.KuroEvents.KitsuneStatue = s
+    stopFlyIfOff(s)
+end)
+
+local mirageSec = Components.CreateSection(ieRight, Theme, "Mirage Island")
+Components.CreateButton(mirageSec, Theme, "Teleport Mirage Island", "Tween directly to Mirage Island", "Go", function()
+    if _G.KuroScripts then _G.KuroScripts.TeleportToIslandEvent("Mirage Island") end
+end)
+Components.CreateToggle(mirageSec, Theme, "Auto Find Mirage Island", "Fly automatically when spawned", false, function(s)
+    _G.KuroEvents.FindMirage = s
+    stopFlyIfOff(s)
+end)
+Components.CreateToggle(mirageSec, Theme, "Tween to Highest Point", "Go to peak for moon resonance", false, function(s)
+    _G.KuroEvents.MirageHighest = s
+    stopFlyIfOff(s)
+end)
+Components.CreateToggle(mirageSec, Theme, "Auto Collect Blue Gear", "Find & grab hidden Blue Gear", false, function(s)
+    _G.KuroEvents.CollectBlueGear = s
+    stopFlyIfOff(s)
+end)
+
+local phSec = Components.CreateSection(ieRight, Theme, "Prehistoric Event")
+Components.CreateToggle(phSec, Theme, "Find Prehistoric", "Tween to Prehistoric Island", false, function(s)
+    _G.KuroPH.FindPrehistoric = s
+    stopFlyIfOff(s)
+end)
+Components.CreateToggle(phSec, Theme, "Start Prehistoric", "Trigger relic & lower volcano pressure", false, function(s)
+    _G.KuroPH.StartPrehistoric = s
+    stopFlyIfOff(s)
+end)
+Components.CreateToggle(phSec, Theme, "Instant Kill Golem", "Eliminate Lava Golems automatically", false, function(s)
+    _G.KuroPH.InstantKillGolem = s
+end)
+Components.CreateToggle(phSec, Theme, "Avoid Volcano Crater", "Keep safe distance from top lava", true, function(s)
+    _G.KuroPH.AvoidCrater = s
+end)
+Components.CreateToggle(phSec, Theme, "Auto Craft Volcano Magnet", "Craft Volcanic Magnet if missing", false, function(s)
+    _G.KuroPH.CraftMagnet = s
+end)
+Components.CreateToggle(phSec, Theme, "Auto Collect Bones", "Collect Dinosaur Bones", false, function(s)
+    _G.KuroPH.AutoCollectBones = s
+    stopFlyIfOff(s)
+end)
+Components.CreateToggle(phSec, Theme, "Auto Collect Egg", "Grab Dragon Egg", false, function(s)
+    _G.KuroPH.AutoCollectEgg = s
+    stopFlyIfOff(s)
+end)
+Components.CreateToggle(phSec, Theme, "Ignore Bones", "Skip Dinosaur Bones", false, function(s)
+    _G.KuroPH.IgnoreBones = s
+end)
+Components.CreateToggle(phSec, Theme, "Ignore Eggs", "Skip Dragon Egg", false, function(s)
+    _G.KuroPH.IgnoreEggs = s
+end)
+Components.CreateToggle(phSec, Theme, "Reset After Prehistoric", "Reset character after looting", false, function(s)
+    _G.KuroPH.ResetAfter = s
+end)
 
 local themeSec = Components.CreateSection(settingsRight, Theme, "Appearance")
 
