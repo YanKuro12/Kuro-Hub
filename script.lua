@@ -376,5 +376,218 @@ task.spawn(function()
     end
 end)
 
+_G.KuroEvents = {
+    FindKitsune = false,
+    CollectEmber = false,
+    TradeEmber = false,
+    KitsuneStatue = false,
+    FindMirage = false,
+    MirageHighest = false,
+    CollectBlueGear = false,
+    TradeSpy = false,
+    FindGate = false,
+    OpenGate = false,
+    KillLeviathan = false,
+    SpreadDamage = false,
+    DamagePerSegment = 30000,
+    ShootHeart = false,
+    DeliverHeart = false,
+    HeartDest = "Tiki",
+    SelectedBoat = "Beast Hunter",
+    IgniteTorches = false
+}
+
+local segmentStartHP = {}
+
+function Scripts.GetBoatNames()
+    local names = { "Beast Hunter" }
+    local boats = Workspace:FindFirstChild("Boats")
+    if boats then
+        for _, boat in ipairs(boats:GetChildren()) do
+            if not table.find(names, boat.Name) then
+                table.insert(names, boat.Name)
+            end
+        end
+    end
+    return names
+end
+
+local function equipAndSwing()
+    local char = LP.Character
+    if not char then return end
+    if not char:FindFirstChildOfClass("Tool") then
+        local tool = LP.Backpack:FindFirstChildOfClass("Tool")
+        if tool then char.Humanoid:EquipTool(tool) end
+    end
+    VirtualUser:CaptureController()
+    VirtualUser:Button1Down(Vector2.new(1280, 672))
+end
+
+local function getDestinationCFrame(destName)
+    if destName == "Hydra" then
+        return CFrame.new(5228, 25, 345)
+    end
+    return CFrame.new(-16218, 25, 445)
+end
+
+task.spawn(function()
+    while task.wait(0.35) do
+        pcall(function()
+            local ev = _G.KuroEvents
+            local map = Workspace:FindFirstChild("Map")
+
+            if ev.TradeSpy then
+                local comm = ReplicatedStorage:FindFirstChild("Remotes") and ReplicatedStorage.Remotes:FindFirstChild("CommF_")
+                if comm then
+                    comm:InvokeServer("InfoLeviathan", "1")
+                    comm:InvokeServer("InfoLeviathan", "2")
+                end
+            end
+
+            local kitsune = map and map:FindFirstChild("KitsuneIsland")
+            if kitsune then
+                if ev.FindKitsune then
+                    Scripts.TweenTo(kitsune:GetPivot() + Vector3.new(0, 100, 0), _G.KuroTweenSpeed)
+                end
+                if ev.TradeEmber or ev.KitsuneStatue then
+                    for _, obj in ipairs(kitsune:GetDescendants()) do
+                        local lower = string.lower(obj.Name)
+                        if string.find(lower, "shrine") or string.find(lower, "statue") then
+                            local part = obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart", true)
+                            if part then
+                                Scripts.TweenTo(part.CFrame + Vector3.new(0, 12, 0), _G.KuroTweenSpeed)
+                                local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+                                if prompt and fireproximityprompt then fireproximityprompt(prompt) end
+                            end
+                        end
+                    end
+                end
+            end
+
+            if ev.CollectEmber then
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if string.find(string.lower(obj.Name), "ember") then
+                        local part = obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart", true)
+                        if part then
+                            Scripts.TweenTo(part.CFrame + Vector3.new(0, 10, 0), _G.KuroTweenSpeed)
+                            if firetouchinterest and LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
+                                firetouchinterest(LP.Character.HumanoidRootPart, part, 0)
+                                firetouchinterest(LP.Character.HumanoidRootPart, part, 1)
+                            end
+                        end
+                    end
+                end
+            end
+
+            local mirage = map and map:FindFirstChild("MysticIsland")
+            if mirage then
+                if ev.FindMirage then
+                    Scripts.TweenTo(mirage:GetPivot() + Vector3.new(0, 180, 0), _G.KuroTweenSpeed)
+                end
+                if ev.MirageHighest then
+                    local highestPart = nil
+                    local maxY = -math.huge
+                    for _, obj in ipairs(mirage:GetDescendants()) do
+                        if obj:IsA("BasePart") and obj.Position.Y > maxY then
+                            maxY = obj.Position.Y
+                            highestPart = obj
+                        end
+                    end
+                    if highestPart then
+                        Scripts.TweenTo(highestPart.CFrame + Vector3.new(0, 12, 0), _G.KuroTweenSpeed)
+                    end
+                end
+                if ev.CollectBlueGear then
+                    for _, obj in ipairs(mirage:GetDescendants()) do
+                        if string.find(string.lower(obj.Name), "gear") and obj:IsA("BasePart") and obj.Transparency < 1 then
+                            Scripts.TweenTo(obj.CFrame + Vector3.new(0, 8, 0), _G.KuroTweenSpeed)
+                            if firetouchinterest and LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
+                                firetouchinterest(LP.Character.HumanoidRootPart, obj, 0)
+                                firetouchinterest(LP.Character.HumanoidRootPart, obj, 1)
+                            end
+                            local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+                            if prompt and fireproximityprompt then fireproximityprompt(prompt) end
+                        end
+                    end
+                end
+            end
+
+            local frozen = map and map:FindFirstChild("FrozenDimension")
+            if frozen and (ev.FindGate or ev.OpenGate) then
+                for _, obj in ipairs(frozen:GetDescendants()) do
+                    if string.find(string.lower(obj.Name), "gate") then
+                        local part = obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart", true)
+                        if part then
+                            if ev.FindGate then
+                                Scripts.TweenTo(part.CFrame + Vector3.new(0, 20, 0), _G.KuroTweenSpeed)
+                            end
+                            if ev.OpenGate then
+                                local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+                                if prompt and fireproximityprompt then fireproximityprompt(prompt) end
+                            end
+                        end
+                    end
+                end
+            end
+
+            if ev.KillLeviathan then
+                local enemies = Workspace:FindFirstChild("Enemies")
+                if enemies then
+                    for _, mob in ipairs(enemies:GetChildren()) do
+                        local hum = mob:FindFirstChildOfClass("Humanoid")
+                        local root = mob:FindFirstChild("HumanoidRootPart")
+                        if hum and root and hum.Health > 0 and string.find(string.lower(mob.Name), "leviathan") then
+                            if ev.SpreadDamage then
+                                segmentStartHP[mob] = segmentStartHP[mob] or hum.Health
+                                if (segmentStartHP[mob] - hum.Health) < ev.DamagePerSegment then
+                                    Scripts.TweenTo(Scripts.GetFarmCFrame(root), _G.KuroTweenSpeed)
+                                    equipAndSwing()
+                                    return
+                                end
+                            else
+                                Scripts.TweenTo(Scripts.GetFarmCFrame(root), _G.KuroTweenSpeed)
+                                equipAndSwing()
+                                return
+                            end
+                        end
+                    end
+                end
+            end
+
+            if ev.IgniteTorches then
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if string.find(string.lower(obj.Name), "torch") then
+                        local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+                        if prompt and prompt.Enabled and fireproximityprompt then
+                            local part = obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart", true)
+                            if part then Scripts.TweenTo(part.CFrame + Vector3.new(0, 10, 0), _G.KuroTweenSpeed) end
+                            fireproximityprompt(prompt)
+                        end
+                    end
+                end
+            end
+
+            if ev.ShootHeart or ev.DeliverHeart then
+                local heart = Workspace:FindFirstChild("Leviathan Heart", true)
+                local boats = Workspace:FindFirstChild("Boats")
+                local myBoat = boats and boats:FindFirstChild(ev.SelectedBoat)
+                if heart then
+                    local heartPart = heart:IsA("BasePart") and heart or heart:FindFirstChildWhichIsA("BasePart", true)
+                    if ev.ShootHeart and heartPart then
+                        Scripts.TweenTo(heartPart.CFrame + Vector3.new(0, 20, 0), _G.KuroTweenSpeed)
+                        local prompt = heart:FindFirstChildWhichIsA("ProximityPrompt", true)
+                        if prompt and fireproximityprompt then fireproximityprompt(prompt) end
+                    end
+                    if ev.DeliverHeart and myBoat and myBoat.PrimaryPart then
+                        local destCF = getDestinationCFrame(ev.HeartDest)
+                        myBoat:PivotTo(myBoat:GetPivot():Lerp(destCF, 0.05))
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+
 _G.KuroScripts = Scripts
 return Scripts
