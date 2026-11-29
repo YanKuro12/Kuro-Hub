@@ -52,21 +52,44 @@ local SettingsTab = KuroWindow:AddTab("Settings")
 
 local SearchBar = Components.CreateSearchBar(HomeTab, Theme, "Search stats...", function(text) end)
 
+-- Ganti Grid yang error dengan susunan manual
 local StatsFrame = Instance.new("Frame")
-StatsFrame.Size = UDim2.new(1, 0, 0, 140)
+StatsFrame.Size = UDim2.new(1, 0, 0, 150) 
 StatsFrame.BackgroundTransparency = 1
 StatsFrame.Parent = HomeTab
 
-local Grid = Instance.new("UIGridLayout")
-Grid.CellSize = UDim2.new(0.5, -5, 0, 65)
-Grid.CellPadding = UDim2.fromOffset(10, 10)
-Grid.FillDirectionMaxCells = 2
-Grid.Parent = StatsFrame
+local Row1 = Instance.new("Frame")
+Row1.Size = UDim2.new(1, 0, 0, 70)
+Row1.BackgroundTransparency = 1
+Row1.Parent = StatsFrame
 
-local LevelStat = Components.CreateStatCard(StatsFrame, Theme, "Level")
-local BeliStat = Components.CreateStatCard(StatsFrame, Theme, "Beli")
-local FragStat = Components.CreateStatCard(StatsFrame, Theme, "Fragments")
-local RaceStat = Components.CreateStatCard(StatsFrame, Theme, "Race")
+local Row2 = Instance.new("Frame")
+Row2.Size = UDim2.new(1, 0, 0, 70)
+Row2.Position = UDim2.fromOffset(0, 75)
+Row2.BackgroundTransparency = 1
+Row2.Parent = StatsFrame
+
+local Layout1 = Instance.new("UIListLayout")
+Layout1.FillDirection = Enum.FillDirection.Horizontal
+Layout1.Padding = UDim.new(0, 10)
+Layout1.Parent = Row1
+
+local Layout2 = Instance.new("UIListLayout")
+Layout2.FillDirection = Enum.FillDirection.Horizontal
+Layout2.Padding = UDim.new(0, 10)
+Layout2.Parent = Row2
+
+local LevelStat = Components.CreateStatCard(Row1, Theme, "Level")
+LevelStat.card.Size = UDim2.new(0.5, -5, 1, 0) -- Setengah lebar
+
+local BeliStat = Components.CreateStatCard(Row1, Theme, "Beli")
+BeliStat.card.Size = UDim2.new(0.5, -5, 1, 0)
+
+local FragStat = Components.CreateStatCard(Row2, Theme, "Fragments")
+FragStat.card.Size = UDim2.new(0.5, -5, 1, 0)
+
+local RaceStat = Components.CreateStatCard(Row2, Theme, "Race")
+RaceStat.card.Size = UDim2.new(0.5, -5, 1, 0)
 
 task.spawn(function()
     while task.wait(1) do
