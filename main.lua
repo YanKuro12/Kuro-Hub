@@ -26,16 +26,12 @@ local Tabs = {
 
 local TabObjects = {}
 for _, tabName in ipairs(Tabs) do
+    -- Fungsi AddTab dari library lo udah otomatis ngasih layout vertical
     TabObjects[tabName] = KuroWindow:AddTab(tabName)
 end
 
 local LevelStat = Components.CreateStatCard(TabObjects["Status"], Theme, "Level")
-LevelStat.card.Position = UDim2.fromOffset(10, 10)
-LevelStat.card.Size = UDim2.fromOffset(215, 65)
-
 local BeliStat = Components.CreateStatCard(TabObjects["Status"], Theme, "Beli")
-BeliStat.card.Position = UDim2.fromOffset(235, 10)
-BeliStat.card.Size = UDim2.fromOffset(215, 65)
 
 task.spawn(function()
     while task.wait(1) do
@@ -51,24 +47,16 @@ end)
 
 local Toggle1 = Components.CreateToggle(TabObjects["Farm"], Theme, "Auto Farm Level", "Teleport & attack mobs based on level", false, function(state)
     _G.KuroAutoFarm = state
-    if state then
-        Scripts.AutoFarm(QuestData, nil)
-    end
+    -- Jangan panggil Scripts.AutoFarm(state) di sini, biarin script.lua yang nge-loop
 end)
-Toggle1.card.Position = UDim2.fromOffset(10, 10)
-Toggle1.card.Size = UDim2.fromOffset(440, 50)
 
 local Toggle2 = Components.CreateToggle(TabObjects["Farm"], Theme, "Auto Chest", "Teleport to closest chest", false, function(state)
     _G.KuroAutoChest = state
 end)
-Toggle2.card.Position = UDim2.fromOffset(10, 70)
-Toggle2.card.Size = UDim2.fromOffset(440, 50)
 
 local ToggleBuso = Components.CreateToggle(TabObjects["Farm Settings"], Theme, "Auto Buso", "Auto activate Buso Haki", false, function(state)
     _G.KuroAutoBuso = state
 end)
-ToggleBuso.card.Position = UDim2.fromOffset(10, 10)
-ToggleBuso.card.Size = UDim2.fromOffset(440, 50)
 
 local WebhookBox = Components.CreateTextbox(TabObjects["Settings"], Theme, "Discord Webhook URL", "Paste link webhook di sini", "https://discord.com/api/webhooks/...", "", function(text)
     if text ~= "" and string.find(text, "discord") then
@@ -76,5 +64,3 @@ local WebhookBox = Components.CreateTextbox(TabObjects["Settings"], Theme, "Disc
         Events.Start(text, Webhook)
     end
 end)
-WebhookBox.Parent.Position = UDim2.fromOffset(10, 10)
-WebhookBox.Parent.Size = UDim2.fromOffset(440, 75)
