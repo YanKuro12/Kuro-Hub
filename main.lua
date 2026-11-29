@@ -26,11 +26,24 @@ local Tabs = {
 
 local TabObjects = {}
 for _, tabName in ipairs(Tabs) do
-    TabObjects[tabName] = KuroWindow:AddTab(tabName)
+    local tab = KuroWindow:AddTab(tabName)
+    
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0, 8)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Parent = tab
+    
+    local padding = Instance.new("UIPadding")
+    padding.PaddingTop = UDim.new(0, 10)
+    padding.PaddingLeft = UDim.new(0, 10)
+    padding.PaddingRight = UDim.new(0, 10)
+    padding.Parent = tab
+    
+    TabObjects[tabName] = tab
 end
 
 local statusGrid = Instance.new("Frame")
-statusGrid.Size = UDim2.new(1, 0, 0, 0)
+statusGrid.Size = UDim2.new(1, -5, 0, 0)
 statusGrid.AutomaticSize = Enum.AutomaticSize.Y
 statusGrid.BackgroundTransparency = 1
 statusGrid.Parent = TabObjects["Status"]
@@ -80,10 +93,10 @@ task.spawn(function()
             statServerAge.set(string.format("%dH %dM %dS", math.floor(serverAge/3600), math.floor((serverAge%3600)/60), serverAge%60))
             
             local mysticFound = workspace:FindFirstChild("Mystic Island") or workspace:FindFirstChild("MysticIsland")
-            statMystic.set(mysticFound and "Found" or "❌")
+            statMystic.set(mysticFound and "Found" or "X")
             
             local prehistoFound = workspace:FindFirstChild("Prehistoric Island") or workspace:FindFirstChild("PrehistoricIsland")
-            statPrehistoric.set(prehistoFound and "Found" or "❌")
+            statPrehistoric.set(prehistoFound and "Found" or "X")
             
             local phase = math.random(1, 8)
             statMoon.set("Phase: " .. phase .. "/8")
