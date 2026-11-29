@@ -19,30 +19,30 @@ local QuestData = KuroLib.Quest
 local KuroWindow = Window.Create(Theme, Components)
 
 local Tabs = {
-    "Status",
-    "Farm",
-    "Farm Settings",
-    "Boss Farm",
-    "Prioritas Farm",
-    "Misc Farm",
-    "Quest",
-    "Items",
-    "Raid",
-    "Dungeon",
-    "Sea Event",
-    "Island Event",
-    "Race",
-    "Fruit",
-    "Teleport",
-    "Shop",
-    "Pvp",
-    "Settings"
+    { Name = "Status", Icon = "rbxassetid://10723407389" },
+    { Name = "Farm", Icon = "rbxassetid://10734975486" },
+    { Name = "Farm Settings", Icon = "rbxassetid://10734950309" },
+    { Name = "Boss Farm", Icon = "rbxassetid://10734962068" },
+    { Name = "Prioritas Farm", Icon = "rbxassetid://10734966248" },
+    { Name = "Misc Farm" },
+    { Name = "Quest" },
+    { Name = "Items" },
+    { Name = "Raid" },
+    { Name = "Dungeon" },
+    { Name = "Sea Event" },
+    { Name = "Island Event" },
+    { Name = "Race" },
+    { Name = "Fruit" },
+    { Name = "Teleport", Icon = "rbxassetid://10734886004" },
+    { Name = "Shop", Icon = "rbxassetid://10734956210" },
+    { Name = "Pvp" },
+    { Name = "Settings", Icon = "rbxassetid://10734950309" }
 }
 
 local TabObjects = {}
 
-for _, tabName in ipairs(Tabs) do
-    TabObjects[tabName] = KuroWindow:AddTab(tabName)
+for _, tabInfo in ipairs(Tabs) do
+    TabObjects[tabInfo.Name] = KuroWindow:AddTab(tabInfo.Name, tabInfo.Icon)
 end
 
 local function safeSet(stat, value)
@@ -318,9 +318,14 @@ task.spawn(function()
     end
 end)
 
--- Farm Tab
+-- Farm Tab (2 Kolom)
+local farmLeft, farmRight = Components.CreateColumns(TabObjects["Farm"])
+
+-- Kolom Kiri: Main
+local mainFarmSec = Components.CreateSection(farmLeft, Theme, "Main")
+
 Components.CreateToggle(
-    TabObjects["Farm"],
+    mainFarmSec,
     Theme,
     "Auto Farm Level",
     "Teleport & attack mobs based on level",
@@ -331,46 +336,44 @@ Components.CreateToggle(
 )
 
 Components.CreateToggle(
-    TabObjects["Farm"],
+    mainFarmSec,
+    Theme,
+    "Accept Quest at NPC",
+    "Automatically take quest from quest giver",
+    false,
+    function(state)
+        _G.KuroAcceptQuest = state
+    end
+)
+
+local masterySec = Components.CreateSection(farmRight, Theme, "Mastery")
+
+local masteryModes = { "Level", "Bones", "Cake" }
+_G.KuroMasteryMode = masteryModes[1]
+
+Components.CreateDropdown(
+    masterySec,
+    Theme,
+    "Mastery Spot",
+    "Select target spot for weapon mastery",
+    masteryModes,
+    masteryModes[1],
+    function(selectedMode)
+        _G.KuroMasteryMode = selectedMode
+    end
+)
+
+Components.CreateToggle(
+    masterySec,
     Theme,
     "Auto Mastery",
-    "Farms weapon mastery",
+    "Farms weapon mastery automatically",
     false,
     function(state)
         _G.KuroAutoMastery = state
     end
 )
 
-local masteryModes = {
-    "Level",
-    "Bones",
-    "Cake"
-}
-
-_G.KuroMasteryMode = masteryModes[1]
-
-local masteryBox = Components.CreateTextbox(
-    TabObjects["Farm"],
-    Theme,
-    "Mastery Spot",
-    "Enter: Level, Bones, or Cake",
-    "Mastery mode",
-    masteryModes[1],
-    function(text)
-        local value = string.lower(tostring(text))
-
-        for _, mode in ipairs(masteryModes) do
-            if value == string.lower(mode) then
-                _G.KuroMasteryMode = mode
-                return
-            end
-        end
-
-        warn("[KuroHub] Invalid mastery mode:", text)
-    end
-)
-
--- Farm Settings Tab
 Components.CreateToggle(
     TabObjects["Farm Settings"],
     Theme,
