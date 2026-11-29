@@ -10,8 +10,12 @@ local Workspace = game:GetService("Workspace")
 local LP = Players.LocalPlayer
 local Remotes = ReplicatedStorage:WaitForChild("Remotes", 10)
 local CommF = Remotes and Remotes:WaitForChild("CommF_", 10)
+local CommE = Remotes and Remotes:WaitForChild("CommE", 5)
 
 local activeTween = nil
+local lastKenTime = 0
+local lastRaceTime = 0
+local isCastingSkill = false
 
 function Scripts.GetPlayerLevel()
     local data = LP:FindFirstChild("Data")
@@ -91,6 +95,29 @@ function Scripts.AcceptQuest(questName, questID)
     end
 end
 
+function Scripts.EquipWeapon(weaponCategory)
+    local char = LP.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local backpack = LP:FindFirstChild("Backpack")
+    if not char or not hum or not backpack then
+        return
+    end
+
+    weaponCategory = weaponCategory or "Melee"
+
+    local equipped = char:FindFirstChildOfClass("Tool")
+    if equipped and equipped.ToolTip == weaponCategory then
+        return
+    end
+
+    for _, tool in ipairs(backpack:GetChildren()) do
+        if tool:IsA("Tool") and tool.ToolTip == weaponCategory then
+            hum:EquipTool(tool)
+            return
+        end
+    end
+end
+
 function Scripts.TweenTo(targetCFrame, speed)
     local char = LP.Character
     local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -98,7 +125,7 @@ function Scripts.TweenTo(targetCFrame, speed)
         return
     end
 
-    speed = speed or 300
+    speed = speed or _G.KuroTweenSpeed or 300
     local distance = (root.Position - targetCFrame.Position).Magnitude
 
     if distance <= 15 then
@@ -158,44 +185,130 @@ function Scripts.FindNearestEnemy(mobName)
     return nearest
 end
 
-function Scripts.SpamSkills()
-    if not LP.Character then
+function Scripts.BringMobs(mobName, primaryTarget)
+    local enemies = Workspace:FindFirstChild("Enemies")
+    local targetRoot = primaryTarget and primaryTarget:FindFirstChild("HumanoidRootPart")
+    if not enemies or not targetRoot then
         return
+    end
+
+    local anchorCFrame = targetRoot.CFrame
+
+    for _, enemy in ipairs(enemies:GetChildren()) do
+        if enemy ~= primaryTarget and (not mobName or string.find(enemy.Name, mobName, 1, true)) then
+            local eHum = enemy:FindFirstChildOfClass("Humanoid")
+            local eRoot = enemy:FindFirstChild("HumanoidRootPart")
+            if eHum and eRoot and eHum.Health > 0 then
+                local dist = (anchorCFrame.Position - eRoot.Position).Magnitude
+                if dist <= 250 then
+                    eRoot.CanCollide = false
+                    eRoot.CFrame = anchorCFrame
+                end
+            end
+        end
+    end
+end
+
+-- Serangan Basic Attack (M1)
+function Scripts.DoBasicAttack()
+    local char = LP.Character
+    if not char then
+        return
+    end
+
+    local tool = char:FindFirstChildOfClass("Tool")
+    if tool then
+        pcall(function()
+            tool:Activate()
+        end)
     end
 
     pcall(function()
         VirtualUser:CaptureController()
         VirtualUser:ClickButton1(Vector2.new(0, 0), Workspace.CurrentCamera.CFrame)
     end)
-
-    local keys = { "Z", "X", "C", "V" }
-    for _, key in ipairs(keys) do
-        local keyCode = Enum.KeyCode[key]
-        if keyCode then
-            pcall(function()
-                VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
-                task.wait(0.04)
-                VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
-            end)
-        end
-    end
 end
 
-task.spawn(function()
-    while task.wait(1) do
-        if _G.KuroAutoBuso and LP.Character and not LP.Character:FindFirstChild("HasBuso") then
-            if CommF then
+-- Skill Opsional (Hanya untuk Non-Melee)
+function Scripts.UseSkills()
+    if isCastingSkill or not LP.Character then
+        return
+    end
+
+    isCastingSkill = true
+    task.spawn(function()
+        local keys = { "Z", "X", "C", "V" }
+        local holdTable = _G.KuroHold or {}
+
+        for _, key in ipairs(keys) do
+            if not _G.KuroAutoFarm or not _G.KuroUseSkills or _G.KuroSelectWeapon == "Melee" then
+                break
+            end
+
+            local keyCode = Enum.KeyCode[key]
+            local holdDuration = tonumber(holdTable[key]) or 0
+
+            if keyCode then
                 pcall(function()
-                    CommF:InvokeServer("Buso")
+                    VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
+                    task.wait(math.max(0.05, holdDuration))
+                    VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
                 end)
+                task.wait(0.08)
             end
         end
+
+        isCastingSkill = false
+    end)
+end
+
+-- Loop Buffs: Auto Buso, Auto Ken, Auto Race V3 & V4
+task.spawn(function()
+    while task.wait(0.8) do
+        pcall(function()
+            local char = LP.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if not char or not hum or hum.Health <= 0 then
+                return
+            end
+
+            if _G.KuroAutoBuso and not char:FindFirstChild("HasBuso") and CommF then
+                CommF:InvokeServer("Buso")
+            end
+
+            if _G.KuroAutoKen and not char:FindFirstChild("KenActive") then
+                if tick() - lastKenTime >= 4 then
+                    lastKenTime = tick()
+                    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+                    task.wait(0.05)
+                    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+                end
+            end
+
+            if _G.KuroAutoFarm and tick() - lastRaceTime >= 5 then
+                if _G.KuroAutoRaceV3 and CommE then
+                    lastRaceTime = tick()
+                    CommE:FireServer("ActivateAbility")
+                end
+
+                if _G.KuroAutoRaceV4 then
+                    local awakening = char:FindFirstChild("RaceEnergy")
+                    if awakening and awakening:IsA("NumberValue") and awakening.Value >= 1 then
+                        lastRaceTime = tick()
+                        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Y, false, game)
+                        task.wait(0.05)
+                        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Y, false, game)
+                    end
+                end
+            end
+        end)
     end
 end)
 
+-- Loop Utama Auto Farm
 function Scripts.StartAutoFarm()
     task.spawn(function()
-        while task.wait(0.15) do
+        while task.wait(0.12) do
             if not _G.KuroAutoFarm then
                 Scripts.StopTween()
                 continue
@@ -210,8 +323,7 @@ function Scripts.StartAutoFarm()
                     return
                 end
 
-                local questData = _G.KuroQuest
-                local bestQuest = Scripts.GetBestQuest(questData)
+                local bestQuest = Scripts.GetBestQuest(_G.KuroQuest)
                 if not bestQuest then
                     return
                 end
@@ -225,7 +337,7 @@ function Scripts.StartAutoFarm()
                     end
 
                     if bestQuest.NPCFrame then
-                        Scripts.TweenTo(bestQuest.NPCFrame * CFrame.new(0, 3, 0))
+                        Scripts.TweenTo(bestQuest.NPCFrame * CFrame.new(0, 3, 0), _G.KuroTweenSpeed)
                     end
 
                     Scripts.AcceptQuest(bestQuest.QuestName, bestQuest.QuestID)
@@ -235,20 +347,46 @@ function Scripts.StartAutoFarm()
 
                 local targetEnemy = Scripts.FindNearestEnemy(mobName)
                 if targetEnemy and targetEnemy:FindFirstChild("HumanoidRootPart") then
+                    local weaponType = _G.KuroSelectWeapon or "Melee"
+
+                    if _G.KuroAutoEquip then
+                        Scripts.EquipWeapon(weaponType)
+                    end
+
+                    if _G.KuroBringMob then
+                        Scripts.BringMobs(mobName, targetEnemy)
+                    end
+
                     local enemyRoot = targetEnemy.HumanoidRootPart
-                    local attackPos = enemyRoot.CFrame * CFrame.new(0, 8, 0)
-                    local dist = (root.Position - attackPos.Position).Magnitude
+                    local dx = _G.KuroDistX or 0
+                    local dy = _G.KuroDistY or 10
+                    local dz = _G.KuroDistZ or 0
+
+                    local desiredPos = enemyRoot.Position + Vector3.new(dx, dy, dz)
+                    local attackCFrame = (dx == 0 and dy == 0 and dz == 0)
+                        and enemyRoot.CFrame
+                        or CFrame.lookAt(desiredPos, enemyRoot.Position)
+
+                    local dist = (root.Position - desiredPos).Magnitude
 
                     if dist > 20 then
-                        Scripts.TweenTo(attackPos)
+                        Scripts.TweenTo(attackCFrame, _G.KuroTweenSpeed)
                     else
                         Scripts.StopTween()
-                        root.CFrame = attackPos
-                        Scripts.SpamSkills()
+                        root.CFrame = attackCFrame
+
+                        -- Basic Attack wajib untuk Melee, atau saat toggle Basic Attack aktif
+                        if weaponType == "Melee" or _G.KuroBasicAttack then
+                            Scripts.DoBasicAttack()
+                        end
+
+                        -- Skill hanya dipakai jika Non-Melee & toggle Use Skills menyala
+                        if weaponType ~= "Melee" and _G.KuroUseSkills then
+                            Scripts.UseSkills()
+                        end
                     end
                 elseif bestQuest.CFrame then
-                    -- Tunggu di area spawn musuh jika musuh belum muncul
-                    Scripts.TweenTo(bestQuest.CFrame * CFrame.new(0, 15, 0))
+                    Scripts.TweenTo(bestQuest.CFrame * CFrame.new(0, 15, 0), _G.KuroTweenSpeed)
                 end
             end)
         end
