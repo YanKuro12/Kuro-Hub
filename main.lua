@@ -158,7 +158,9 @@ local function createGridSection(parent, titleText, layoutOrder)
     return grid
 end
 
--- 1. Profile Card (Avatar + Username)
+-- ==========================================
+-- 1. STATUS TAB
+-- ==========================================
 local profileCard = Instance.new("Frame")
 profileCard.Name = "ProfileCard"
 profileCard.Size = UDim2.new(1, -5, 0, 68)
@@ -233,7 +235,6 @@ userLabel.Parent = profileCard
 
 Theme.Register(userLabel, "TextColor3", "textMuted")
 
--- 2. Account Data (Grid 2x2 - 6 Kartu Simetris)
 local accountGrid = createGridSection(TabObjects["Status"], "Account Data", 2)
 
 local statLevel = Components.CreateStatCard(accountGrid, Theme, "Level")
@@ -243,7 +244,6 @@ local statRace = Components.CreateStatCard(accountGrid, Theme, "Race")
 local statKen = Components.CreateStatCard(accountGrid, Theme, "Ken Level")
 local statElite = Components.CreateStatCard(accountGrid, Theme, "Elite Hunter")
 
--- 3. Server Data (Grid 2x2)
 local serverGrid = createGridSection(TabObjects["Status"], "Server Data", 3)
 
 local statPlaceId = Components.CreateStatCard(serverGrid, Theme, "Place ID")
@@ -263,7 +263,6 @@ local startTime = tick()
 task.spawn(function()
     while task.wait(1) do
         local success, err = pcall(function()
-            -- Account Data
             local data = LP:FindFirstChild("Data")
             if data then
                 local level = data:FindFirstChild("Level")
@@ -288,7 +287,6 @@ task.spawn(function()
                 safeSet(statElite, "Unavailable")
             end
 
-            -- Server Data
             safeSet(statSession, formatTime(tick() - startTime))
             safeSet(statServerAge, formatTime(workspace.DistributedGameTime))
 
@@ -318,10 +316,11 @@ task.spawn(function()
     end
 end)
 
--- Farm Tab (2 Kolom)
+-- ==========================================
+-- 2. FARM TAB (2 Kolom)
+-- ==========================================
 local farmLeft, farmRight = Components.CreateColumns(TabObjects["Farm"])
 
--- Kolom Kiri: Main
 local mainFarmSec = Components.CreateSection(farmLeft, Theme, "Main")
 
 Components.CreateToggle(
@@ -374,8 +373,15 @@ Components.CreateToggle(
     end
 )
 
+-- ==========================================
+-- 3. FARM SETTINGS TAB (2 Kolom)
+-- ==========================================
+local fSetLeft, fSetRight = Components.CreateColumns(TabObjects["Farm Settings"])
+
+local hakiSec = Components.CreateSection(fSetLeft, Theme, "Haki & Buffs")
+
 Components.CreateToggle(
-    TabObjects["Farm Settings"],
+    hakiSec,
     Theme,
     "Auto Buso",
     "Auto activate Buso Haki",
@@ -386,7 +392,7 @@ Components.CreateToggle(
 )
 
 Components.CreateToggle(
-    TabObjects["Farm Settings"],
+    hakiSec,
     Theme,
     "Auto Ken",
     "Auto activate Ken Haki",
@@ -396,20 +402,28 @@ Components.CreateToggle(
     end
 )
 
+local mobSec = Components.CreateSection(fSetRight, Theme, "Mob Control")
+
 Components.CreateToggle(
-    TabObjects["Farm Settings"],
+    mobSec,
     Theme,
     "Bring Mob",
-    "Pull mobs towards you",
+    "Pull nearby mobs towards you",
     false,
     function(state)
         _G.KuroBringMob = state
     end
 )
 
--- Boss Farm Tab
+-- ==========================================
+-- 4. BOSS FARM & DUNGEON TAB (2 Kolom)
+-- ==========================================
+local bossLeft, bossRight = Components.CreateColumns(TabObjects["Boss Farm"])
+
+local raidSec = Components.CreateSection(bossLeft, Theme, "Raid")
+
 Components.CreateToggle(
-    TabObjects["Boss Farm"],
+    raidSec,
     Theme,
     "Auto Raid",
     "Auto buy chip and start raid",
@@ -419,8 +433,10 @@ Components.CreateToggle(
     end
 )
 
+local bossKillSec = Components.CreateSection(bossRight, Theme, "Combat")
+
 Components.CreateToggle(
-    TabObjects["Boss Farm"],
+    bossKillSec,
     Theme,
     "Instant Kill (Risk)",
     "Instantly kill bosses",
@@ -430,9 +446,11 @@ Components.CreateToggle(
     end
 )
 
--- Dungeon Tab
+local dungeonLeft, _ = Components.CreateColumns(TabObjects["Dungeon"])
+local dungeonSec = Components.CreateSection(dungeonLeft, Theme, "Dungeon")
+
 Components.CreateToggle(
-    TabObjects["Dungeon"],
+    dungeonSec,
     Theme,
     "Auto Dungeon",
     "Auto join and clear dungeon",
@@ -442,53 +460,59 @@ Components.CreateToggle(
     end
 )
 
--- Prioritas Farm Tab
+-- ==========================================
+-- 5. PRIORITAS FARM TAB (2 Kolom)
+-- ==========================================
+local prioLeft, prioRight = Components.CreateColumns(TabObjects["Prioritas Farm"])
+
+local prioToggleSec = Components.CreateSection(prioLeft, Theme, "Priority Control")
+
 Components.CreateToggle(
-    TabObjects["Prioritas Farm"],
+    prioToggleSec,
     Theme,
     "Enable Priority",
-    "Pause farm if event triggers",
+    "Pause farm if selected event triggers",
     false,
     function(state)
         _G.KuroFarmPriority = state
     end
 )
 
-local priorityEvents = {
-    "None",
-    "Raid",
-    "Tyrant",
-    "Cake Prince"
-}
+local prioTargetSec = Components.CreateSection(prioRight, Theme, "Target Event")
 
+local priorityEvents = { "None", "Raid", "Tyrant", "Cake Prince" }
 _G.KuroPriorityType = priorityEvents[1]
 
-local priorityBox = Components.CreateTextbox(
-    TabObjects["Prioritas Farm"],
+Components.CreateDropdown(
+    prioTargetSec,
     Theme,
     "Priority Event",
-    "Enter: None, Raid, Tyrant, Cake Prince",
-    "Priority event",
+    "Choose which event interrupts farming",
+    priorityEvents,
     priorityEvents[1],
-    function(text)
-        local value = string.lower(tostring(text))
-
-        for _, eventName in ipairs(priorityEvents) do
-            if value == string.lower(eventName) then
-                _G.KuroPriorityType = eventName
-                return
-            end
-        end
-
-        warn("[KuroHub] Invalid priority event:", text)
+    function(selectedEvent)
+        _G.KuroPriorityType = selectedEvent
     end
 )
 
--- Settings Tab
+-- ==========================================
+-- 6. SETTINGS TAB (2 Kolom: Webhook & Theme)
+-- ==========================================
+local settingsLeft, settingsRight = Components.CreateColumns(TabObjects["Settings"])
+
 _G.KuroWebhook = ""
 
-local webhookBox = Components.CreateTextbox(
-    TabObjects["Settings"],
+local webhookSec = Components.CreateSection(settingsLeft, Theme, "Notifications")
+
+local webhookPad = Instance.new("Frame")
+webhookPad.Name = "WebhookHolder"
+webhookPad.Size = UDim2.new(1, 0, 0, 0)
+webhookPad.AutomaticSize = Enum.AutomaticSize.Y
+webhookPad.BackgroundTransparency = 1
+webhookPad.Parent = webhookSec
+
+Components.CreateTextbox(
+    webhookPad,
     Theme,
     "Discord Webhook URL",
     "Paste your Discord webhook URL",
@@ -510,11 +534,21 @@ local webhookBox = Components.CreateTextbox(
     end
 )
 
-local themeCard = Components.CreateCard(
-    TabObjects["Settings"],
-    Theme,
-    "Appearance"
-)
+local themeSec = Components.CreateSection(settingsRight, Theme, "Appearance")
+
+local themeWrap = Instance.new("Frame")
+themeWrap.Name = "ThemeWrap"
+themeWrap.Size = UDim2.new(1, 0, 0, 0)
+themeWrap.AutomaticSize = Enum.AutomaticSize.Y
+themeWrap.BackgroundTransparency = 1
+themeWrap.Parent = themeSec
+
+local themePad = Instance.new("UIPadding")
+themePad.PaddingTop = UDim.new(0, 8)
+themePad.PaddingBottom = UDim.new(0, 8)
+themePad.PaddingLeft = UDim.new(0, 8)
+themePad.PaddingRight = UDim.new(0, 8)
+themePad.Parent = themeWrap
 
 local themeGrid = Instance.new("Frame")
 themeGrid.Name = "ThemeGrid"
@@ -522,21 +556,20 @@ themeGrid.Size = UDim2.new(1, 0, 0, 0)
 themeGrid.AutomaticSize = Enum.AutomaticSize.Y
 themeGrid.BackgroundTransparency = 1
 themeGrid.BorderSizePixel = 0
-themeGrid.Parent = themeCard
+themeGrid.Parent = themeWrap
 
 local themeGridLayout = Instance.new("UIGridLayout")
 themeGridLayout.Name = "ThemeGridLayout"
-themeGridLayout.CellSize = UDim2.new(0.333, -5, 0, 75)
+themeGridLayout.CellSize = UDim2.new(0.5, -4, 0, 66)
 themeGridLayout.CellPadding = UDim2.new(0, 7, 0, 7)
+themeGridLayout.FillDirectionMaxCells = 2
 themeGridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 themeGridLayout.Parent = themeGrid
 
 local themeNames = {}
-
 for themeName in pairs(Theme.List) do
     table.insert(themeNames, themeName)
 end
-
 table.sort(themeNames)
 
 for _, themeName in ipairs(themeNames) do
