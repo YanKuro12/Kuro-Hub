@@ -693,6 +693,35 @@ Components.CreateButton(serverSec, Theme, "Server Hop", "Switch to another publi
     if _G.KuroScripts then _G.KuroScripts.ServerHop() end
 end)
 
+local ieLeft, ieRight = Components.CreateColumns(TabObjects["Island Event"])
+
+local eventList = { "Mirage Island", "Kitsune Island", "Prehistoric Island", "Frozen Dimension" }
+_G.KuroSelectedIslandEvent = eventList[1]
+_G.KuroAutoIslandEvent = false
+
+local ieAutoSec = Components.CreateSection(ieLeft, Theme, "Auto Event Finder")
+Components.CreateDropdown(ieAutoSec, Theme, "Target Event", "Select sea event island", eventList, eventList[1], function(v)
+    _G.KuroSelectedIslandEvent = v
+end)
+Components.CreateToggle(ieAutoSec, Theme, "Auto Tween to Event", "Fly automatically when island spawns", false, function(s)
+    _G.KuroAutoIslandEvent = s
+    if not s and _G.KuroScripts then
+        _G.KuroScripts.StopTween()
+    end
+end)
+Components.CreateButton(ieAutoSec, Theme, "Stop Tween", "Cancel active movement", "Stop", function()
+    if _G.KuroScripts then _G.KuroScripts.StopTween() end
+end)
+
+local ieQuickSec = Components.CreateSection(ieRight, Theme, "Quick Teleport (If Spawned)")
+for _, evName in ipairs(eventList) do
+    Components.CreateButton(ieQuickSec, Theme, evName, "Teleport directly to " .. evName, "Find", function()
+        if _G.KuroScripts then
+            _G.KuroScripts.TeleportToIslandEvent(evName)
+        end
+    end)
+end
+
 
 local themeSec = Components.CreateSection(settingsRight, Theme, "Appearance")
 
