@@ -2,7 +2,12 @@ local LibraryURL = "https://raw.githubusercontent.com/YanKuro12/Library/main/mai
 local ScriptsURL = "https://raw.githubusercontent.com/YanKuro12/Kuro-Hub/main/script.lua"
 
 local KuroLib = loadstring(game:HttpGet(LibraryURL))()
-local Scripts = loadstring(game:HttpGet(ScriptsURL))()
+
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LP = Players.LocalPlayer
 
 local Theme = KuroLib.Theme
 local Components = KuroLib.Components
@@ -10,9 +15,6 @@ local Window = KuroLib.Window
 local Webhook = KuroLib.Webhook
 local Events = KuroLib.Events
 local QuestData = KuroLib.Quest
-
-local Players = game:GetService("Players")
-local LP = Players.LocalPlayer
 
 local KuroWindow = Window.Create(Theme, Components)
 
@@ -51,6 +53,26 @@ local function safeSet(stat, value)
     end
 end
 
+local function formatNumber(value)
+    local num = tonumber(value)
+    if not num then
+        return "Unavailable"
+    end
+
+    local absNum = math.abs(num)
+    if absNum >= 1e12 then
+        return string.format("%.2fT", num / 1e12)
+    elseif absNum >= 1e9 then
+        return string.format("%.2fB", num / 1e9)
+    elseif absNum >= 1e6 then
+        return string.format("%.2fM", num / 1e6)
+    elseif absNum >= 1e3 then
+        return string.format("%.2fK", num / 1e3)
+    end
+
+    return tostring(math.floor(num))
+end
+
 local function formatTime(seconds)
     seconds = math.max(0, math.floor(seconds))
 
@@ -66,88 +88,173 @@ local function formatTime(seconds)
     )
 end
 
-local function findWorkspaceObject(...)
-    for _, name in ipairs({...}) do
-        local object = workspace:FindFirstChild(name)
+local function findLocation(...)
+    local origins = { workspace }
+    local map = workspace:FindFirstChild("Map")
+    local worldOrigin = workspace:FindFirstChild("_WorldOrigin")
+    local locations = worldOrigin and worldOrigin:FindFirstChild("Locations")
 
-        if object then
-            return object
+    if map then
+        table.insert(origins, map)
+    end
+    if locations then
+        table.insert(origins, locations)
+    end
+
+    for _, parent in ipairs(origins) do
+        for _, name in ipairs({...}) do
+            local obj = parent:FindFirstChild(name)
+            if obj then
+                return obj
+            end
         end
     end
 
     return nil
 end
 
-local statusGrid = Instance.new("Frame")
-statusGrid.Name = "StatusGrid"
-statusGrid.Size = UDim2.new(1, -5, 0, 0)
-statusGrid.AutomaticSize = Enum.AutomaticSize.Y
-statusGrid.BackgroundTransparency = 1
-statusGrid.BorderSizePixel = 0
-statusGrid.LayoutOrder = 1
-statusGrid.Parent = TabObjects["Status"]
+local function getMoonStatus()
+    local sky = Lighting:FindFirstChildOfClass("Sky")
+    if not sky then
+        return "Unavailable"
+    end
 
-local gridLayout = Instance.new("UIGridLayout")
-gridLayout.Name = "StatusLayout"
-gridLayout.CellSize = UDim2.new(0.333, -5, 0, 88)
-gridLayout.CellPadding = UDim2.new(0, 7, 0, 7)
-gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
-gridLayout.Parent = statusGrid
+    local tex = tostring(sky.MoonTextureId or "")
+    if string.find(tex, "9709149431", 1, true) then
+        return "Full Moon"
+    elseif string.find(tex, "9709149052", 1, true) then
+        return "Waxing Gibbous"
+    elseif string.find(tex, "9709143733", 1, true) then
+        return "First Quarter"
+    elseif string.find(tex, "9709150401", 1, true) then
+        return "Waning Gibbous"
+    elseif string.find(tex, "9709149680", 1, true) then
+        return "Third Quarter"
+    end
 
--- Statistics
-local statPlaceId = Components.CreateStatCard(
-    statusGrid,
-    Theme,
-    "Place ID"
-)
+    return "Normal"
+end
 
-local statSession = Components.CreateStatCard(
-    statusGrid,
-    Theme,
-    "Session Time"
-)
+local function createGridSection(parent, titleText, layoutOrder)
+    local card = Components.CreateCard(parent, Theme, titleText)
+    card.LayoutOrder = layoutOrder
 
-local statServerAge = Components.CreateStatCard(
-    statusGrid,
-    Theme,
-    "Server Age"
-)
+    local grid = Instance.new("Frame")
+    grid.Name = "GridContainer"
+    grid.Size = UDim2.new(1, 0, 0, 0)
+    grid.AutomaticSize = Enum.AutomaticSize.Y
+    grid.BackgroundTransparency = 1
+    grid.BorderSizePixel = 0
+    grid.LayoutOrder = 1
+    grid.Parent = card
 
-local statElite = Components.CreateStatCard(
-    statusGrid,
-    Theme,
-    "Elite Progress"
-)
+    local gridLayout = Instance.new("UIGridLayout")
+    gridLayout.CellSize = UDim2.new(0.5, -4, 0, 68)
+    gridLayout.CellPadding = UDim2.new(0, 7, 0, 7)
+    gridLayout.FillDirectionMaxCells = 2
+    gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    gridLayout.Parent = grid
 
-local statKen = Components.CreateStatCard(
-    statusGrid,
-    Theme,
-    "Ken Level"
-)
+    return grid
+end
 
-local statCakePrince = Components.CreateStatCard(
-    statusGrid,
-    Theme,
-    "Cake Prince"
-)
+-- 1. Profile Card (Avatar + Username)
+local profileCard = Instance.new("Frame")
+profileCard.Name = "ProfileCard"
+profileCard.Size = UDim2.new(1, -5, 0, 68)
+profileCard.BackgroundColor3 = Theme.Current.surface
+profileCard.BorderSizePixel = 0
+profileCard.LayoutOrder = 1
+profileCard.Parent = TabObjects["Status"]
 
-local statMystic = Components.CreateStatCard(
-    statusGrid,
-    Theme,
-    "Mystic Island"
-)
+Theme.Register(profileCard, "BackgroundColor3", "surface")
 
-local statMoon = Components.CreateStatCard(
-    statusGrid,
-    Theme,
-    "Moon Status"
-)
+local profileCorner = Instance.new("UICorner")
+profileCorner.CornerRadius = UDim.new(0, 10)
+profileCorner.Parent = profileCard
 
-local statPrehistoric = Components.CreateStatCard(
-    statusGrid,
-    Theme,
-    "Prehistoric Island"
-)
+local profileStroke = Instance.new("UIStroke")
+profileStroke.Color = Theme.Current.border
+profileStroke.Thickness = 1
+profileStroke.Transparency = 0.4
+profileStroke.Parent = profileCard
+
+Theme.Register(profileStroke, "Color", "border")
+
+local avatarImg = Instance.new("ImageLabel")
+avatarImg.Name = "Avatar"
+avatarImg.Size = UDim2.fromOffset(48, 48)
+avatarImg.Position = UDim2.fromOffset(10, 10)
+avatarImg.BackgroundColor3 = Theme.Current.surfaceAlt
+avatarImg.BorderSizePixel = 0
+avatarImg.Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(LP.UserId) .. "&w=150&h=150"
+avatarImg.Parent = profileCard
+
+Theme.Register(avatarImg, "BackgroundColor3", "surfaceAlt")
+
+local avatarCorner = Instance.new("UICorner")
+avatarCorner.CornerRadius = UDim.new(1, 0)
+avatarCorner.Parent = avatarImg
+
+local avatarStroke = Instance.new("UIStroke")
+avatarStroke.Color = Theme.Current.accent
+avatarStroke.Thickness = 1.5
+avatarStroke.Parent = avatarImg
+
+Theme.Register(avatarStroke, "Color", "accent")
+
+local displayLabel = Instance.new("TextLabel")
+displayLabel.Name = "DisplayName"
+displayLabel.Size = UDim2.new(1, -78, 0, 20)
+displayLabel.Position = UDim2.fromOffset(68, 13)
+displayLabel.BackgroundTransparency = 1
+displayLabel.Text = LP.DisplayName
+displayLabel.TextColor3 = Theme.Current.text
+displayLabel.Font = Enum.Font.GothamBold
+displayLabel.TextSize = 14
+displayLabel.TextXAlignment = Enum.TextXAlignment.Left
+displayLabel.TextTruncate = Enum.TextTruncate.AtEnd
+displayLabel.Parent = profileCard
+
+Theme.Register(displayLabel, "TextColor3", "text")
+
+local userLabel = Instance.new("TextLabel")
+userLabel.Name = "Username"
+userLabel.Size = UDim2.new(1, -78, 0, 16)
+userLabel.Position = UDim2.fromOffset(68, 35)
+userLabel.BackgroundTransparency = 1
+userLabel.Text = "@" .. LP.Name
+userLabel.TextColor3 = Theme.Current.textMuted
+userLabel.Font = Enum.Font.Gotham
+userLabel.TextSize = 11
+userLabel.TextXAlignment = Enum.TextXAlignment.Left
+userLabel.TextTruncate = Enum.TextTruncate.AtEnd
+userLabel.Parent = profileCard
+
+Theme.Register(userLabel, "TextColor3", "textMuted")
+
+-- 2. Account Data (Grid 2x2 - 6 Kartu Simetris)
+local accountGrid = createGridSection(TabObjects["Status"], "Account Data", 2)
+
+local statLevel = Components.CreateStatCard(accountGrid, Theme, "Level")
+local statBeli = Components.CreateStatCard(accountGrid, Theme, "Beli")
+local statFragments = Components.CreateStatCard(accountGrid, Theme, "Fragments")
+local statRace = Components.CreateStatCard(accountGrid, Theme, "Race")
+local statKen = Components.CreateStatCard(accountGrid, Theme, "Ken Level")
+local statElite = Components.CreateStatCard(accountGrid, Theme, "Elite Hunter")
+
+-- 3. Server Data (Grid 2x2)
+local serverGrid = createGridSection(TabObjects["Status"], "Server Data", 3)
+
+local statPlaceId = Components.CreateStatCard(serverGrid, Theme, "Place ID")
+local statSession = Components.CreateStatCard(serverGrid, Theme, "Session Time")
+local statServerAge = Components.CreateStatCard(serverGrid, Theme, "Server Age")
+local statCakePrince = Components.CreateStatCard(serverGrid, Theme, "Cake Prince")
+local statMirage = Components.CreateStatCard(serverGrid, Theme, "Mirage Island")
+local statPrehistoric = Components.CreateStatCard(serverGrid, Theme, "Prehistoric Island")
+local statFrozen = Components.CreateStatCard(serverGrid, Theme, "Frozen Dimension")
+local statKitsune = Components.CreateStatCard(serverGrid, Theme, "Kitsune Island")
+local statMoon = Components.CreateStatCard(serverGrid, Theme, "Moon Status")
 
 safeSet(statPlaceId, game.PlaceId)
 
@@ -156,63 +263,53 @@ local startTime = tick()
 task.spawn(function()
     while task.wait(1) do
         local success, err = pcall(function()
-            -- Session
-            safeSet(
-                statSession,
-                formatTime(tick() - startTime)
-            )
-
-            -- Server age
-            safeSet(
-                statServerAge,
-                formatTime(workspace.DistributedGameTime)
-            )
-
-            -- Player data
+            -- Account Data
             local data = LP:FindFirstChild("Data")
-
             if data then
-                local ken = data:FindFirstChild("Ken")
-                local elite = data:FindFirstChild("EliteHunter")
+                local level = data:FindFirstChild("Level")
+                local beli = data:FindFirstChild("Beli")
+                local fragments = data:FindFirstChild("Fragments")
+                local race = data:FindFirstChild("Race")
+                local ken = data:FindFirstChild("Ken") or data:FindFirstChild("KenLevel")
+                local elite = data:FindFirstChild("EliteHunter") or data:FindFirstChild("EliteProgress")
 
-                safeSet(
-                    statKen,
-                    ken and ken.Value or "Unavailable"
-                )
-
-                safeSet(
-                    statElite,
-                    elite and elite.Value or "Unavailable"
-                )
+                safeSet(statLevel, level and tostring(level.Value) or "Unavailable")
+                safeSet(statBeli, beli and ("$" .. formatNumber(beli.Value)) or "Unavailable")
+                safeSet(statFragments, fragments and formatNumber(fragments.Value) or "Unavailable")
+                safeSet(statRace, race and tostring(race.Value) or "Unavailable")
+                safeSet(statKen, ken and tostring(ken.Value) or "Unavailable")
+                safeSet(statElite, elite and tostring(elite.Value) or "Unavailable")
             else
+                safeSet(statLevel, "Unavailable")
+                safeSet(statBeli, "Unavailable")
+                safeSet(statFragments, "Unavailable")
+                safeSet(statRace, "Unavailable")
                 safeSet(statKen, "Unavailable")
                 safeSet(statElite, "Unavailable")
             end
 
-            -- Mystic Island
-            local mystic = findWorkspaceObject(
-                "Mystic Island",
-                "MysticIsland"
-            )
+            -- Server Data
+            safeSet(statSession, formatTime(tick() - startTime))
+            safeSet(statServerAge, formatTime(workspace.DistributedGameTime))
 
-            safeSet(
-                statMystic,
-                mystic and "Found" or "Not Found"
-            )
+            local enemies = workspace:FindFirstChild("Enemies")
+            local cakeBoss = (enemies and enemies:FindFirstChild("Cake Prince"))
+                or ReplicatedStorage:FindFirstChild("Cake Prince")
+            safeSet(statCakePrince, cakeBoss and "Spawned" or "Not Spawned")
 
-            local prehistoric = findWorkspaceObject(
-                "Prehistoric Island",
-                "PrehistoricIsland"
-            )
+            local mirage = findLocation("Mirage Island", "MirageIsland", "Mystic Island", "MysticIsland")
+            safeSet(statMirage, mirage and "Found" or "Not Found")
 
-            safeSet(
-                statPrehistoric,
-                prehistoric and "Found" or "Not Found"
-            )
+            local prehistoric = findLocation("Prehistoric Island", "PrehistoricIsland")
+            safeSet(statPrehistoric, prehistoric and "Found" or "Not Found")
 
-            -- These values need verified game-specific data.
-            safeSet(statMoon, "Unavailable")
-            safeSet(statCakePrince, "Unavailable")
+            local frozen = findLocation("Frozen Dimension", "FrozenDimension")
+            safeSet(statFrozen, frozen and "Found" or "Not Found")
+
+            local kitsune = findLocation("Kitsune Island", "KitsuneIsland")
+            safeSet(statKitsune, kitsune and "Found" or "Not Found")
+
+            safeSet(statMoon, getMoonStatus())
         end)
 
         if not success then
@@ -221,6 +318,7 @@ task.spawn(function()
     end
 end)
 
+-- Farm Tab
 Components.CreateToggle(
     TabObjects["Farm"],
     Theme,
@@ -272,6 +370,7 @@ local masteryBox = Components.CreateTextbox(
     end
 )
 
+-- Farm Settings Tab
 Components.CreateToggle(
     TabObjects["Farm Settings"],
     Theme,
@@ -305,6 +404,7 @@ Components.CreateToggle(
     end
 )
 
+-- Boss Farm Tab
 Components.CreateToggle(
     TabObjects["Boss Farm"],
     Theme,
@@ -327,7 +427,7 @@ Components.CreateToggle(
     end
 )
 
-
+-- Dungeon Tab
 Components.CreateToggle(
     TabObjects["Dungeon"],
     Theme,
@@ -339,6 +439,7 @@ Components.CreateToggle(
     end
 )
 
+-- Prioritas Farm Tab
 Components.CreateToggle(
     TabObjects["Prioritas Farm"],
     Theme,
@@ -380,6 +481,7 @@ local priorityBox = Components.CreateTextbox(
     end
 )
 
+-- Settings Tab
 _G.KuroWebhook = ""
 
 local webhookBox = Components.CreateTextbox(
@@ -447,3 +549,11 @@ for _, themeName in ipairs(themeNames) do
 end
 
 print("[KuroHub] Main UI initialized successfully.")
+
+local okScript, errScript = pcall(function()
+    return loadstring(game:HttpGet(ScriptsURL))()
+end)
+
+if not okScript then
+    warn("[KuroHub] Script load warning:", errScript)
+end
