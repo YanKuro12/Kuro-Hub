@@ -29,14 +29,13 @@ for _, tabName in ipairs(Tabs) do
     TabObjects[tabName] = KuroWindow:AddTab(tabName)
 end
 
--- Isi Tab Status (Statistik)
 local LevelStat = Components.CreateStatCard(TabObjects["Status"], Theme, "Level")
 LevelStat.card.Position = UDim2.fromOffset(10, 10)
-LevelStat.card.Size = UDim2.fromOffset(200, 65)
+LevelStat.card.Size = UDim2.fromOffset(215, 65)
 
 local BeliStat = Components.CreateStatCard(TabObjects["Status"], Theme, "Beli")
-BeliStat.card.Position = UDim2.fromOffset(220, 10)
-BeliStat.card.Size = UDim2.fromOffset(200, 65)
+BeliStat.card.Position = UDim2.fromOffset(235, 10)
+BeliStat.card.Size = UDim2.fromOffset(215, 65)
 
 task.spawn(function()
     while task.wait(1) do
@@ -50,21 +49,32 @@ task.spawn(function()
     end
 end)
 
-local FarmCard = Components.CreateCard(TabObjects["Farm"], Theme, "Auto Farm")
-FarmCard.Position = UDim2.fromOffset(10, 10)
-FarmCard.Size = UDim2.fromOffset(400, 180)
-
-local Toggle1 = Components.CreateToggle(FarmCard, Theme, "Auto Farm Level", "Teleport & attack mobs based on level", false, function(state)
+local Toggle1 = Components.CreateToggle(TabObjects["Farm"], Theme, "Auto Farm Level", "Teleport & attack mobs based on level", false, function(state)
     _G.KuroAutoFarm = state
     if state then
         Scripts.AutoFarm(QuestData, nil)
     end
 end)
-Toggle1.card.Position = UDim2.fromOffset(10, 40)
-Toggle1.card.Size = UDim2.fromOffset(380, 50)
+Toggle1.card.Position = UDim2.fromOffset(10, 10)
+Toggle1.card.Size = UDim2.fromOffset(440, 50)
 
-local Toggle2 = Components.CreateToggle(FarmCard, Theme, "Auto Chest", "Teleport to closest chest", false, function(state)
+local Toggle2 = Components.CreateToggle(TabObjects["Farm"], Theme, "Auto Chest", "Teleport to closest chest", false, function(state)
     _G.KuroAutoChest = state
 end)
-Toggle2.card.Position = UDim2.fromOffset(10, 100)
-Toggle2.card.Size = UDim2.fromOffset(380, 50)
+Toggle2.card.Position = UDim2.fromOffset(10, 70)
+Toggle2.card.Size = UDim2.fromOffset(440, 50)
+
+local ToggleBuso = Components.CreateToggle(TabObjects["Farm Settings"], Theme, "Auto Buso", "Auto activate Buso Haki", false, function(state)
+    _G.KuroAutoBuso = state
+end)
+ToggleBuso.card.Position = UDim2.fromOffset(10, 10)
+ToggleBuso.card.Size = UDim2.fromOffset(440, 50)
+
+local WebhookBox = Components.CreateTextbox(TabObjects["Settings"], Theme, "Discord Webhook URL", "Paste link webhook di sini", "https://discord.com/api/webhooks/...", "", function(text)
+    if text ~= "" and string.find(text, "discord") then
+        Webhook.SendConnection(text)
+        Events.Start(text, Webhook)
+    end
+end)
+WebhookBox.Parent.Position = UDim2.fromOffset(10, 10)
+WebhookBox.Parent.Size = UDim2.fromOffset(440, 75)
