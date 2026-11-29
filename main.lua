@@ -18,6 +18,10 @@ local QuestData = KuroLib.Quest
 _G.KuroQuest = QuestData
 
 local KuroWindow = Window.Create(Theme, Components)
+for key, value in pairs(KuroWindow) do
+    print("[KuroWindow]", key, typeof(value), value)
+end
+
 
 local Tabs = {
     { Name = "Status", Icon = "rbxassetid://10723407389" },
