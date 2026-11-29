@@ -1,447 +1,133 @@
-local Scripts = {}
-
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
-local VirtualUser = game:GetService("VirtualUser")
-local VirtualInputManager = game:GetService("VirtualInputManager")
 local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local HttpService = game:GetService("HttpService")
+local TeleportService = game:GetService("TeleportService")
+local VirtualUser = game:GetService("VirtualUser")
 
 local LP = Players.LocalPlayer
-local Remotes = ReplicatedStorage:WaitForChild("Remotes", 10)
-local CommF = Remotes and Remotes:WaitForChild("CommF_", 10)
-local CommE = Remotes and Remotes:WaitForChild("CommE", 5)
+local Scripts = {}
 
-local activeTween = nil
-local lastKenTime = 0
-local lastRaceTime = 0
-local isCastingSkill = false
+_G.KuroHovering = false
+_G.KuroFarmHeight = 18
+_G.KuroTweenSpeed = 300
+_G.KuroSelectedIslandEvent = "Mirage Island"
+_G.KuroAutoIslandEvent = false
 
-function Scripts.GetPlayerLevel()
-    local data = LP:FindFirstChild("Data")
-    if data and data:FindFirstChild("Level") then
-        return data.Level.Value
-    end
-    return 1
-end
+_G.KuroPH = {
+    FindPrehistoric = false,
+    StartPrehistoric = false,
+    InstantKillGolem = false,
+    AvoidCrater = true,
+    AutoCollectBones = false,
+    AutoCollectEgg = false,
+    IgnoreBones = false,
+    IgnoreEggs = false,
+    CraftMagnet = false,
+    ResetAfter = false
+}
 
 function Scripts.GetCurrentSea()
-    local placeId = game.PlaceId
-    if placeId == 2753915549 then
+    local id = game.PlaceId
+    if id == 2753915549 then
         return 1
-    elseif placeId == 4442272183 then
+    elseif id == 4442272183 then
         return 2
-    elseif placeId == 7449423635 then
+    elseif id == 7449423635 then
         return 3
     end
     return 1
 end
 
-function Scripts.GetBestQuest(QuestData)
-    if not QuestData then
-        return nil
-    end
-
-    local playerLevel = Scripts.GetPlayerLevel()
-    local currentSea = Scripts.GetCurrentSea()
-    local seaData = QuestData["Sea" .. tostring(currentSea)]
-
-    if not seaData then
-        return nil
-    end
-
-    local bestQuest = nil
-    local closestDiff = math.huge
-
-    for _, data in pairs(seaData) do
-        if data.LevelReq and playerLevel >= data.LevelReq then
-            local diff = playerLevel - data.LevelReq
-            if diff < closestDiff then
-                closestDiff = diff
-                bestQuest = data
-            end
-        end
-    end
-
-    return bestQuest
-end
-
-function Scripts.HasActiveQuest(expectedMobName)
-    local pGui = LP:FindFirstChild("PlayerGui")
-    local mainGui = pGui and pGui:FindFirstChild("Main")
-    local questFrame = mainGui and mainGui:FindFirstChild("Quest")
-
-    if not questFrame or not questFrame.Visible then
-        return false
-    end
-
-    if expectedMobName then
-        local container = questFrame:FindFirstChild("Container")
-        local questTitle = container and container:FindFirstChild("QuestTitle")
-        local titleLabel = questTitle and questTitle:FindFirstChild("Title")
-        if titleLabel and titleLabel:IsA("TextLabel") then
-            return string.find(titleLabel.Text, expectedMobName, 1, true) ~= nil
-        end
-    end
-
-    return true
-end
-
-function Scripts.AcceptQuest(questName, questID)
-    if CommF and questName and questID then
-        pcall(function()
-            CommF:InvokeServer("StartQuest", questName, questID)
-        end)
-    end
-end
-
-function Scripts.EquipWeapon(weaponCategory)
-    local char = LP.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    local backpack = LP:FindFirstChild("Backpack")
-    if not char or not hum or not backpack then
-        return
-    end
-
-    weaponCategory = weaponCategory or "Melee"
-
-    local equipped = char:FindFirstChildOfClass("Tool")
-    if equipped and equipped.ToolTip == weaponCategory then
-        return
-    end
-
-    for _, tool in ipairs(backpack:GetChildren()) do
-        if tool:IsA("Tool") and tool.ToolTip == weaponCategory then
-            hum:EquipTool(tool)
-            return
-        end
-    end
-end
-
-function Scripts.TweenTo(targetCFrame, speed)
+RunService.Stepped:Connect(function()
     local char = LP.Character
     local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not root or not targetCFrame then
-        return
-    end
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not root or not hum then return end
 
-    speed = speed or _G.KuroTweenSpeed or 300
-    local distance = (root.Position - targetCFrame.Position).Magnitude
+    local bv = root:FindFirstChild("KuroFlyBV")
+    local bg = root:FindFirstChild("KuroFlyBG")
 
-    if distance <= 15 then
-        if activeTween then
-            activeTween:Cancel()
-            activeTween = nil
+    if _G.KuroHovering then
+        for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
         end
-        root.CFrame = targetCFrame
+
+        hum.PlatformStand = true
+
+        if not bv then
+            bv = Instance.new("BodyVelocity")
+            bv.Name = "KuroFlyBV"
+            bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+            bv.Velocity = Vector3.zero
+            bv.Parent = root
+        end
+
+        if not bg then
+            bg = Instance.new("BodyGyro")
+            bg.Name = "KuroFlyBG"
+            bg.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+            bg.P = 9e4
+            bg.CFrame = root.CFrame
+            bg.Parent = root
+        else
+            bg.CFrame = root.CFrame
+        end
+
+        if root.Position.Y < 15 then
+            root.CFrame = CFrame.new(root.Position.X, 20, root.Position.Z) * root.CFrame.Rotation
+        end
+    else
+        hum.PlatformStand = false
+        if bv then bv:Destroy() end
+        if bg then bg:Destroy() end
+    end
+end)
+
+function Scripts.GetFarmCFrame(targetRoot)
+    local height = _G.KuroFarmHeight or 18
+    return targetRoot.CFrame * CFrame.new(0, height, 0) * CFrame.Angles(math.rad(-90), 0, 0)
+end
+
+function Scripts.TweenTo(targetCF, speed)
+    local char = LP.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    _G.KuroHovering = true
+    local moveSpeed = speed or _G.KuroTweenSpeed or 300
+    local safeY = math.max(targetCF.Position.Y, 18)
+    local destCF = CFrame.new(targetCF.Position.X, safeY, targetCF.Position.Z) * targetCF.Rotation
+
+    local flatDist = (Vector3.new(destCF.X, 0, destCF.Z) - Vector3.new(root.Position.X, 0, root.Position.Z)).Magnitude
+    if flatDist > 250 then
+        destCF = CFrame.new(destCF.X, math.max(safeY, 180), destCF.Z) * destCF.Rotation
+    end
+
+    local dist = (destCF.Position - root.Position).Magnitude
+    if dist <= 12 then
+        if Scripts.ActiveTween then Scripts.ActiveTween:Cancel() end
+        root.CFrame = CFrame.new(targetCF.Position.X, safeY, targetCF.Position.Z) * targetCF.Rotation
         return
     end
 
-    if activeTween then
-        activeTween:Cancel()
-    end
-
-    local duration = distance / speed
-    activeTween = TweenService:Create(
-        root,
-        TweenInfo.new(duration, Enum.EasingStyle.Linear),
-        { CFrame = targetCFrame }
-    )
-    activeTween:Play()
+    if Scripts.ActiveTween then Scripts.ActiveTween:Cancel() end
+    local info = TweenInfo.new(dist / moveSpeed, Enum.EasingStyle.Linear)
+    Scripts.ActiveTween = TweenService:Create(root, info, { CFrame = destCF })
+    Scripts.ActiveTween:Play()
 end
 
 function Scripts.StopTween()
-    if activeTween then
-        activeTween:Cancel()
-        activeTween = nil
+    _G.KuroHovering = false
+    if Scripts.ActiveTween then
+        Scripts.ActiveTween:Cancel()
+        Scripts.ActiveTween = nil
     end
 end
-
-function Scripts.FindNearestEnemy(mobName)
-    local enemies = Workspace:FindFirstChild("Enemies")
-    local char = LP.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not enemies or not root then
-        return nil
-    end
-
-    local nearest = nil
-    local shortestDist = math.huge
-
-    for _, enemy in ipairs(enemies:GetChildren()) do
-        local eHum = enemy:FindFirstChildOfClass("Humanoid")
-        local eRoot = enemy:FindFirstChild("HumanoidRootPart")
-        if eHum and eRoot and eHum.Health > 0 then
-            if not mobName or string.find(enemy.Name, mobName, 1, true) then
-                local dist = (root.Position - eRoot.Position).Magnitude
-                if dist < shortestDist then
-                    shortestDist = dist
-                    nearest = enemy
-                end
-            end
-        end
-    end
-
-    return nearest
-end
-
-function Scripts.BringMobs(mobName, primaryTarget)
-    local enemies = Workspace:FindFirstChild("Enemies")
-    local targetRoot = primaryTarget and primaryTarget:FindFirstChild("HumanoidRootPart")
-    if not enemies or not targetRoot then
-        return
-    end
-
-    local anchorCFrame = targetRoot.CFrame
-
-    for _, enemy in ipairs(enemies:GetChildren()) do
-        if enemy ~= primaryTarget and (not mobName or string.find(enemy.Name, mobName, 1, true)) then
-            local eHum = enemy:FindFirstChildOfClass("Humanoid")
-            local eRoot = enemy:FindFirstChild("HumanoidRootPart")
-            if eHum and eRoot and eHum.Health > 0 then
-                local dist = (anchorCFrame.Position - eRoot.Position).Magnitude
-                if dist <= 250 then
-                    eRoot.CanCollide = false
-                    eRoot.CFrame = anchorCFrame
-                end
-            end
-        end
-    end
-end
-
--- Serangan Basic Attack (M1)
-function Scripts.DoBasicAttack()
-    local char = LP.Character
-    if not char then
-        return
-    end
-
-    local tool = char:FindFirstChildOfClass("Tool")
-    if tool then
-        pcall(function()
-            tool:Activate()
-        end)
-    end
-
-    pcall(function()
-        VirtualUser:CaptureController()
-        VirtualUser:ClickButton1(Vector2.new(0, 0), Workspace.CurrentCamera.CFrame)
-    end)
-end
-
--- Skill Opsional (Hanya untuk Non-Melee)
-function Scripts.UseSkills()
-    if isCastingSkill or not LP.Character then
-        return
-    end
-
-    isCastingSkill = true
-    task.spawn(function()
-        local keys = { "Z", "X", "C", "V" }
-        local holdTable = _G.KuroHold or {}
-
-        for _, key in ipairs(keys) do
-            if not _G.KuroAutoFarm or not _G.KuroUseSkills or _G.KuroSelectWeapon == "Melee" then
-                break
-            end
-
-            local keyCode = Enum.KeyCode[key]
-            local holdDuration = tonumber(holdTable[key]) or 0
-
-            if keyCode then
-                pcall(function()
-                    VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
-                    task.wait(math.max(0.05, holdDuration))
-                    VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
-                end)
-                task.wait(0.08)
-            end
-        end
-
-        isCastingSkill = false
-    end)
-end
-
-task.spawn(function()
-    while task.wait(0.8) do
-        pcall(function()
-            local char = LP.Character
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            if not char or not hum or hum.Health <= 0 then
-                return
-            end
-
-            if _G.KuroAutoBuso and not char:FindFirstChild("HasBuso") and CommF then
-                CommF:InvokeServer("Buso")
-            end
-
-            if _G.KuroAutoKen and not char:FindFirstChild("KenActive") then
-                if tick() - lastKenTime >= 4 then
-                    lastKenTime = tick()
-                    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
-                    task.wait(0.05)
-                    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
-                end
-            end
-
-            if _G.KuroAutoFarm and tick() - lastRaceTime >= 5 then
-                if _G.KuroAutoRaceV3 and CommE then
-                    lastRaceTime = tick()
-                    CommE:FireServer("ActivateAbility")
-                end
-
-                if _G.KuroAutoRaceV4 then
-                    local awakening = char:FindFirstChild("RaceEnergy")
-                    if awakening and awakening:IsA("NumberValue") and awakening.Value >= 1 then
-                        lastRaceTime = tick()
-                        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Y, false, game)
-                        task.wait(0.05)
-                        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Y, false, game)
-                    end
-                end
-            end
-        end)
-    end
-end)
-
-function Scripts.StartAutoFarm()
-    task.spawn(function()
-        while task.wait(0.12) do
-            if not _G.KuroAutoFarm then
-                Scripts.StopTween()
-                continue
-            end
-
-            pcall(function()
-                local char = LP.Character
-                local root = char and char:FindFirstChild("HumanoidRootPart")
-                local hum = char and char:FindFirstChildOfClass("Humanoid")
-                if not root or not hum or hum.Health <= 0 then
-                    Scripts.StopTween()
-                    return
-                end
-
-                local bestQuest = Scripts.GetBestQuest(_G.KuroQuest)
-                if not bestQuest then
-                    return
-                end
-
-                local mobName = bestQuest.MobName or bestQuest.Enemy or bestQuest.Target
-
-                if _G.KuroAcceptQuest and not Scripts.HasActiveQuest(mobName) then
-                    if Scripts.HasActiveQuest() and CommF then
-                        CommF:InvokeServer("AbandonQuest")
-                        task.wait(0.2)
-                    end
-
-                    if bestQuest.NPCFrame then
-                        Scripts.TweenTo(bestQuest.NPCFrame * CFrame.new(0, 3, 0), _G.KuroTweenSpeed)
-                    end
-
-                    Scripts.AcceptQuest(bestQuest.QuestName, bestQuest.QuestID)
-                    task.wait(0.3)
-                    return
-                end
-
-                local targetEnemy = Scripts.FindNearestEnemy(mobName)
-                if targetEnemy and targetEnemy:FindFirstChild("HumanoidRootPart") then
-                    local weaponType = _G.KuroSelectWeapon or "Melee"
-
-                    if _G.KuroAutoEquip then
-                        Scripts.EquipWeapon(weaponType)
-                    end
-
-                    if _G.KuroBringMob then
-                        Scripts.BringMobs(mobName, targetEnemy)
-                    end
-
-                    local enemyRoot = targetEnemy.HumanoidRootPart
-                    local dx = _G.KuroDistX or 0
-                    local dy = _G.KuroDistY or 10
-                    local dz = _G.KuroDistZ or 0
-
-                    local desiredPos = enemyRoot.Position + Vector3.new(dx, dy, dz)
-                    local attackCFrame = (dx == 0 and dy == 0 and dz == 0)
-                        and enemyRoot.CFrame
-                        or CFrame.lookAt(desiredPos, enemyRoot.Position)
-
-                    local dist = (root.Position - desiredPos).Magnitude
-
-                    if dist > 20 then
-                        Scripts.TweenTo(attackCFrame, _G.KuroTweenSpeed)
-                    else
-                        Scripts.StopTween()
-                        root.CFrame = attackCFrame
-
-                        if weaponType == "Melee" or _G.KuroBasicAttack then
-                            Scripts.DoBasicAttack()
-                        end
-
-                        -- Skill hanya dipakai jika Non-Melee & toggle Use Skills menyala
-                        if weaponType ~= "Melee" and _G.KuroUseSkills then
-                            Scripts.UseSkills()
-                        end
-                    end
-                elseif bestQuest.CFrame then
-                    Scripts.TweenTo(bestQuest.CFrame * CFrame.new(0, 15, 0), _G.KuroTweenSpeed)
-                end
-            end)
-        end
-    end)
-end
-
-Scripts.StartAutoFarm()
-
-Scripts.IslandEvents = {
-    ["Mirage Island"] = { loc = "Mirage Island", map = "MysticIsland", yOffset = 180 },
-    ["Kitsune Island"] = { loc = "Kitsune Island", map = "KitsuneIsland", yOffset = 100 },
-    ["Prehistoric Island"] = { loc = "Prehistoric Island", map = "PrehistoricIsland", yOffset = 120 },
-    ["Frozen Dimension"] = { loc = "Frozen Dimension", map = "FrozenDimension", yOffset = 100 }
-}
-
-function Scripts.GetIslandEventCFrame(eventName)
-    local info = Scripts.IslandEvents[eventName]
-    if not info then return nil end
-
-    local worldOrigin = Workspace:FindFirstChild("_WorldOrigin")
-    local locations = worldOrigin and worldOrigin:FindFirstChild("Locations")
-    local locObj = locations and locations:FindFirstChild(info.loc)
-    if locObj and locObj:IsA("BasePart") then
-        return locObj.CFrame + Vector3.new(0, info.yOffset, 0)
-    end
-
-    local map = Workspace:FindFirstChild("Map")
-    local mapObj = map and map:FindFirstChild(info.map)
-    if mapObj then
-        local pivot = mapObj:IsA("Model") and mapObj:GetPivot() or mapObj.CFrame
-        return pivot + Vector3.new(0, info.yOffset, 0)
-    end
-
-    return nil
-end
-
-function Scripts.TeleportToIslandEvent(eventName)
-    local targetCF = Scripts.GetIslandEventCFrame(eventName)
-    if targetCF then
-        Scripts.TweenTo(targetCF, _G.KuroTweenSpeed)
-        return true
-    end
-    return false
-end
-
-task.spawn(function()
-    while task.wait(1.5) do
-        if _G.KuroAutoIslandEvent and _G.KuroSelectedIslandEvent then
-            pcall(function()
-                Scripts.TeleportToIslandEvent(_G.KuroSelectedIslandEvent)
-            end)
-        end
-    end
-end)
-
-
-local HttpService = game:GetService("HttpService")
-local TeleportService = game:GetService("TeleportService")
 
 Scripts.Islands = {
     [1] = {
@@ -500,7 +186,7 @@ function Scripts.TeleportToNPC(npcName)
                 if string.find(string.lower(npc.Name), string.lower(npcName), 1, true) then
                     local root = npc:FindFirstChild("HumanoidRootPart") or npc.PrimaryPart
                     local targetCF = root and root.CFrame or npc:GetPivot()
-                    Scripts.TweenTo(targetCF * CFrame.new(0, 3, 3), _G.KuroTweenSpeed)
+                    Scripts.TweenTo(targetCF * CFrame.new(0, 5, 3), _G.KuroTweenSpeed)
                     return
                 end
             end
@@ -534,7 +220,161 @@ function Scripts.JoinByJobId(jobId)
     end
 end
 
+Scripts.IslandEvents = {
+    ["Mirage Island"] = { loc = "Mirage Island", map = "MysticIsland", yOffset = 180 },
+    ["Kitsune Island"] = { loc = "Kitsune Island", map = "KitsuneIsland", yOffset = 100 },
+    ["Prehistoric Island"] = { loc = "Prehistoric Island", map = "PrehistoricIsland", yOffset = 120 },
+    ["Frozen Dimension"] = { loc = "Frozen Dimension", map = "FrozenDimension", yOffset = 100 }
+}
+
+function Scripts.GetIslandEventCFrame(eventName)
+    local info = Scripts.IslandEvents[eventName]
+    if not info then return nil end
+
+    local worldOrigin = Workspace:FindFirstChild("_WorldOrigin")
+    local locations = worldOrigin and worldOrigin:FindFirstChild("Locations")
+    local locObj = locations and locations:FindFirstChild(info.loc)
+    if locObj and locObj:IsA("BasePart") then
+        return locObj.CFrame + Vector3.new(0, info.yOffset, 0)
+    end
+
+    local map = Workspace:FindFirstChild("Map")
+    local mapObj = map and map:FindFirstChild(info.map)
+    if mapObj then
+        local pivot = mapObj:IsA("Model") and mapObj:GetPivot() or mapObj.CFrame
+        return pivot + Vector3.new(0, info.yOffset, 0)
+    end
+
+    return nil
+end
+
+function Scripts.TeleportToIslandEvent(eventName)
+    local targetCF = Scripts.GetIslandEventCFrame(eventName)
+    if targetCF then
+        Scripts.TweenTo(targetCF, _G.KuroTweenSpeed)
+        return true
+    end
+    return false
+end
+
+task.spawn(function()
+    while task.wait(1.5) do
+        if _G.KuroAutoIslandEvent and _G.KuroSelectedIslandEvent then
+            pcall(function()
+                Scripts.TeleportToIslandEvent(_G.KuroSelectedIslandEvent)
+            end)
+        end
+    end
+end)
+
+local function hasItem(itemName)
+    local bp = LP:FindFirstChild("Backpack")
+    local char = LP.Character
+    return (bp and bp:FindFirstChild(itemName)) or (char and char:FindFirstChild(itemName))
+end
+
+local function isNearCrater(island, pos)
+    if not _G.KuroPH.AvoidCrater or not island then return false end
+    for _, obj in ipairs(island:GetDescendants()) do
+        if obj:IsA("BasePart") and string.find(string.lower(obj.Name), "lava") then
+            if (obj.Position - pos).Magnitude < 35 then return true end
+        end
+    end
+    return false
+end
+
+local function moveAndHit(island, targetPart)
+    local targetCF = Scripts.GetFarmCFrame(targetPart)
+    if isNearCrater(island, targetCF.Position) then
+        targetCF = targetCF + Vector3.new(0, 25, 25)
+    end
+    Scripts.TweenTo(targetCF, _G.KuroTweenSpeed)
+    local char = LP.Character
+    if char and not char:FindFirstChildOfClass("Tool") then
+        local tool = LP.Backpack:FindFirstChildOfClass("Tool")
+        if tool then char.Humanoid:EquipTool(tool) end
+    end
+    VirtualUser:CaptureController()
+    VirtualUser:Button1Down(Vector2.new(1280, 672))
+end
+
+task.spawn(function()
+    while task.wait(0.35) do
+        pcall(function()
+            local ph = _G.KuroPH
+
+            if ph.CraftMagnet and not hasItem("Volcanic Magnet") then
+                local comm = ReplicatedStorage:FindFirstChild("Remotes") and ReplicatedStorage.Remotes:FindFirstChild("CommF_")
+                if comm then
+                    comm:InvokeServer("CraftItem", "Craft", "Volcanic Magnet")
+                end
+            end
+
+            local map = Workspace:FindFirstChild("Map")
+            local island = map and map:FindFirstChild("PrehistoricIsland")
+            if not island then return end
+
+            if ph.FindPrehistoric then
+                Scripts.TweenTo(island:GetPivot() + Vector3.new(0, 120, 0), _G.KuroTweenSpeed)
+            end
+
+            if ph.InstantKillGolem then
+                local enemies = Workspace:FindFirstChild("Enemies")
+                if enemies then
+                    for _, mob in ipairs(enemies:GetChildren()) do
+                        local hum = mob:FindFirstChildOfClass("Humanoid")
+                        local root = mob:FindFirstChild("HumanoidRootPart")
+                        if hum and root and hum.Health > 0 and string.find(string.lower(mob.Name), "golem") then
+                            if sethiddenproperty then sethiddenproperty(LP, "SimulationRadius", math.huge) end
+                            hum.Health = 0
+                        end
+                    end
+                end
+            end
+
+            if ph.StartPrehistoric then
+                for _, obj in ipairs(island:GetDescendants()) do
+                    local lower = string.lower(obj.Name)
+                    if string.find(lower, "relic") then
+                        local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+                        if prompt and fireproximityprompt then fireproximityprompt(prompt) end
+                    elseif obj:IsA("BasePart") and (string.find(lower, "crack") or string.find(lower, "flame")) and obj.Transparency < 1 then
+                        moveAndHit(island, obj)
+                        return
+                    end
+                end
+            end
+
+            local pendingLoot = false
+            for _, obj in ipairs(Workspace:GetDescendants()) do
+                local lower = string.lower(obj.Name)
+                if ph.AutoCollectBones and not ph.IgnoreBones and string.find(lower, "bone") and obj:IsA("BasePart") then
+                    pendingLoot = true
+                    Scripts.TweenTo(obj.CFrame + Vector3.new(0, 18, 0), _G.KuroTweenSpeed)
+                    if firetouchinterest and LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
+                        firetouchinterest(LP.Character.HumanoidRootPart, obj, 0)
+                        firetouchinterest(LP.Character.HumanoidRootPart, obj, 1)
+                    end
+                elseif ph.AutoCollectEgg and not ph.IgnoreEggs and string.find(lower, "egg") then
+                    pendingLoot = true
+                    local part = obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart", true)
+                    if part then
+                        Scripts.TweenTo(part.CFrame + Vector3.new(0, 18, 0), _G.KuroTweenSpeed)
+                        local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+                        if prompt and fireproximityprompt then fireproximityprompt(prompt) end
+                    end
+                end
+            end
+
+            if ph.ResetAfter and not pendingLoot and (ph.AutoCollectBones or ph.AutoCollectEgg) then
+                if LP.Character and LP.Character:FindFirstChildOfClass("Humanoid") then
+                    LP.Character.Humanoid.Health = 0
+                    ph.ResetAfter = false
+                end
+            end
+        end)
+    end
+end)
+
 _G.KuroScripts = Scripts
-
-
 return Scripts
