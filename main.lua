@@ -680,43 +680,37 @@ Components.CreateTextbox(
     "",
     function(text)
         text = tostring(text)
-
-        if text == "" then
-            _G.KuroWebhook = ""
-            return
-        end
-
         if string.find(text, "discord.com/api/webhooks/", 1, true) then
             _G.KuroWebhook = text
         else
-            warn("[KuroHub] Invalid webhook URL")
+            _G.KuroWebhook = ""
         end
     end
 )
 
-Components.CreateButton(webhookSec, Theme, "Test Webhook", "Send a test message to Discord", "Test", function()
-    if _G.KuroScripts and _G.KuroScripts.SendWebhook then
-        _G.KuroScripts.SendWebhook("KuroHub Test", "Webhook berhasil terhubung ke akun **" .. LP.Name .. "**!", 5763719)
+Components.CreateButton(webhookSec, Theme, "Test Webhook", "Send test embed to Discord", "Test", function()
+    if Webhook and Webhook.SendConnection then
+        Webhook.SendConnection(_G.KuroWebhook)
     end
 end)
 
-Components.CreateToggle(webhookSec, Theme, "Notify Random / Found Fruit", "Alert when obtaining a Blox Fruit", true, function(s)
+Components.CreateToggle(webhookSec, Theme, "Notify Random / Found Fruit", "Alert on gacha or rare loot", true, function(s)
     _G.KuroWebhookConfig.RandomFruit = s
 end)
 
-Components.CreateToggle(webhookSec, Theme, "Notify Fruit Storage", "Alert when storing fruit into inventory", true, function(s)
+Components.CreateToggle(webhookSec, Theme, "Notify Fruit Storage", "Alert when storing fruit", true, function(s)
     _G.KuroWebhookConfig.FruitStorage = s
 end)
 
-Components.CreateToggle(webhookSec, Theme, "Notify Kick / Disconnect", "Alert immediately if kicked or disconnected", true, function(s)
+Components.CreateToggle(webhookSec, Theme, "Notify Kick / Disconnect", "Alert on kick or server leave", true, function(s)
     _G.KuroWebhookConfig.KickDisconnect = s
 end)
 
-Components.CreateToggle(webhookSec, Theme, "Notify Island Events", "Alert when Mirage, Kitsune, or PH spawns", false, function(s)
+Components.CreateToggle(webhookSec, Theme, "Notify Island Events", "Alert when sea/island events spawn", false, function(s)
     _G.KuroWebhookConfig.EventSpawn = s
 end)
 
-Components.CreateToggle(webhookSec, Theme, "Notify Level Up", "Alert whenever your character levels up", false, function(s)
+Components.CreateToggle(webhookSec, Theme, "Notify Level Up", "Alert when character levels up", false, function(s)
     _G.KuroWebhookConfig.LevelUp = s
 end)
 
