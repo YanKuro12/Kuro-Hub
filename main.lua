@@ -159,9 +159,6 @@ local function createGridSection(parent, titleText, layoutOrder)
     return grid
 end
 
--- ==========================================
--- 1. STATUS TAB
--- ==========================================
 local profileCard = Instance.new("Frame")
 profileCard.Name = "ProfileCard"
 profileCard.Size = UDim2.new(1, -5, 0, 68)
@@ -352,9 +349,6 @@ task.spawn(function()
     end
 end)
 
--- ==========================================
--- 2. FARM TAB (2 Kolom)
--- ==========================================
 local farmLeft, farmRight = Components.CreateColumns(TabObjects["Farm"])
 
 local mainFarmSec = Components.CreateSection(farmLeft, Theme, "Main")
@@ -409,9 +403,6 @@ Components.CreateToggle(
     end
 )
 
--- ==========================================
--- 3. FARM SETTINGS TAB (2 Kolom)
--- ==========================================
 local fSetLeft, fSetRight = Components.CreateColumns(TabObjects["Farm Settings"])
 
 local combatSec = Components.CreateSection(fSetLeft, Theme, "Combat & Weapon")
@@ -484,9 +475,6 @@ for _, key in ipairs({ "Z", "X", "C", "V" }) do
     end)
 end
 
--- ==========================================
--- 4. SHOP TAB (2 Kolom)
--- ==========================================
 local shopLeft, shopRight = Components.CreateColumns(TabObjects["Shop"])
 
 local function buyItem(...)
@@ -547,9 +535,6 @@ buildShopSection(shopRight, "Swords & Guns", {
     { "Skull Guitar", "Soul guitar gun", "5K F", { "soulGuitarBuy", true } }
 })
 
--- ==========================================
--- 5. BOSS FARM & DUNGEON TAB (2 Kolom)
--- ==========================================
 local bossLeft, bossRight = Components.CreateColumns(TabObjects["Boss Farm"])
 
 local raidSec = Components.CreateSection(bossLeft, Theme, "Raid")
@@ -592,9 +577,6 @@ Components.CreateToggle(
     end
 )
 
--- ==========================================
--- 6. PRIORITAS FARM TAB (2 Kolom)
--- ==========================================
 local prioLeft, prioRight = Components.CreateColumns(TabObjects["Prioritas Farm"])
 
 local prioToggleSec = Components.CreateSection(prioLeft, Theme, "Priority Control")
@@ -627,9 +609,6 @@ Components.CreateDropdown(
     end
 )
 
--- ==========================================
--- 7. SETTINGS TAB (2 Kolom)
--- ==========================================
 local settingsLeft, settingsRight = Components.CreateColumns(TabObjects["Settings"])
 
 _G.KuroWebhook = ""
@@ -665,6 +644,55 @@ Components.CreateTextbox(
         end
     end
 )
+
+local tpLeft, tpRight = Components.CreateColumns(TabObjects["Teleport"])
+
+local seaIslands = {
+    [2753915549] = { "Starter Island (Pirate)", "Starter Island (Marine)", "Jungle", "Pirate Village", "Desert", "Middle Town", "Frozen Village", "Marineford", "Skylands", "Prison", "Colosseum", "Magma Village", "Underwater City", "Fountain City" },
+    [4442272183] = { "Kingdom of Rose", "Cafe", "Green Zone", "Graveyard", "Snow Mountain", "Hot and Cold", "Cursed Ship", "Ice Castle", "Forgotten Island" },
+    [7449423635] = { "Port Town", "Hydra Island", "Great Tree", "Floating Turtle", "Castle on the Sea", "Haunted Castle", "Sea of Treats", "Tiki Outpost" }
+}
+local currentIslands = seaIslands[game.PlaceId] or seaIslands[2753915549]
+local selectedIsland = currentIslands[1]
+
+local islandSec = Components.CreateSection(tpLeft, Theme, "Island Navigation")
+Components.CreateDropdown(islandSec, Theme, "Select Island", "Choose destination island", currentIslands, selectedIsland, function(v)
+    selectedIsland = v
+end)
+Components.CreateButton(islandSec, Theme, "Teleport to Island", "Tween to selected island", "Go", function()
+    if _G.KuroScripts then _G.KuroScripts.TeleportToIsland(selectedIsland) end
+end)
+Components.CreateButton(islandSec, Theme, "Stop Tween", "Cancel active movement", "Stop", function()
+    if _G.KuroScripts then _G.KuroScripts.StopTween() end
+end)
+
+local npcSec = Components.CreateSection(tpLeft, Theme, "NPC Navigation")
+local targetNPC = ""
+Components.CreateTextbox(npcSec, Theme, "NPC Name", "Type NPC name (e.g. Blox Fruit Dealer)", "Blox Fruit Dealer", "", function(txt)
+    targetNPC = txt
+end)
+Components.CreateButton(npcSec, Theme, "Teleport to NPC", "Find & tween to NPC", "Go", function()
+    if _G.KuroScripts then _G.KuroScripts.TeleportToNPC(targetNPC) end
+end)
+
+local serverSec = Components.CreateSection(tpRight, Theme, "Server Controls")
+local inputJobId = ""
+Components.CreateButton(serverSec, Theme, "Copy JobId", "Copy current server ID", "Copy", function()
+    if setclipboard then setclipboard(tostring(game.JobId)) end
+end)
+Components.CreateTextbox(serverSec, Theme, "Target JobId", "Paste server JobId here", "xxxxxxxx-xxxx-xxxx...", "", function(txt)
+    inputJobId = txt
+end)
+Components.CreateButton(serverSec, Theme, "Join JobId", "Teleport to specific server", "Join", function()
+    if _G.KuroScripts then _G.KuroScripts.JoinByJobId(inputJobId) end
+end)
+Components.CreateButton(serverSec, Theme, "Rejoin Server", "Reconnect to current server", "Rejoin", function()
+    if _G.KuroScripts then _G.KuroScripts.RejoinServer() end
+end)
+Components.CreateButton(serverSec, Theme, "Server Hop", "Switch to another public server", "Hop", function()
+    if _G.KuroScripts then _G.KuroScripts.ServerHop() end
+end)
+
 
 local themeSec = Components.CreateSection(settingsRight, Theme, "Appearance")
 
