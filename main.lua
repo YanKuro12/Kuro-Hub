@@ -654,6 +654,13 @@ Components.CreateDropdown(
 local settingsLeft, settingsRight = Components.CreateColumns(TabObjects["Settings"])
 
 _G.KuroWebhook = ""
+_G.KuroWebhookConfig = {
+    RandomFruit = true,
+    FruitStorage = true,
+    KickDisconnect = true,
+    EventSpawn = false,
+    LevelUp = false
+}
 
 local webhookSec = Components.CreateSection(settingsLeft, Theme, "Notifications")
 
@@ -686,6 +693,32 @@ Components.CreateTextbox(
         end
     end
 )
+
+Components.CreateButton(webhookSec, Theme, "Test Webhook", "Send a test message to Discord", "Test", function()
+    if _G.KuroScripts and _G.KuroScripts.SendWebhook then
+        _G.KuroScripts.SendWebhook("KuroHub Test", "Webhook berhasil terhubung ke akun **" .. LP.Name .. "**!", 5763719)
+    end
+end)
+
+Components.CreateToggle(webhookSec, Theme, "Notify Random / Found Fruit", "Alert when obtaining a Blox Fruit", true, function(s)
+    _G.KuroWebhookConfig.RandomFruit = s
+end)
+
+Components.CreateToggle(webhookSec, Theme, "Notify Fruit Storage", "Alert when storing fruit into inventory", true, function(s)
+    _G.KuroWebhookConfig.FruitStorage = s
+end)
+
+Components.CreateToggle(webhookSec, Theme, "Notify Kick / Disconnect", "Alert immediately if kicked or disconnected", true, function(s)
+    _G.KuroWebhookConfig.KickDisconnect = s
+end)
+
+Components.CreateToggle(webhookSec, Theme, "Notify Island Events", "Alert when Mirage, Kitsune, or PH spawns", false, function(s)
+    _G.KuroWebhookConfig.EventSpawn = s
+end)
+
+Components.CreateToggle(webhookSec, Theme, "Notify Level Up", "Alert whenever your character levels up", false, function(s)
+    _G.KuroWebhookConfig.LevelUp = s
+end)
 
 local tpLeft, tpRight = Components.CreateColumns(TabObjects["Teleport"])
 
