@@ -1,6 +1,7 @@
 local LibraryURL = "https://raw.githubusercontent.com/YanKuro12/Kuro-Hub/main/Library/main.lua"
-local KuroLib = loadstring(game:HttpGet(LibraryURL))()
 local ScriptsURL = "https://raw.githubusercontent.com/YanKuro12/Kuro-Hub/main/script.lua"
+
+local KuroLib = loadstring(game:HttpGet(LibraryURL))()
 local Scripts = loadstring(game:HttpGet(ScriptsURL))()
 
 local Theme = KuroLib.Theme
@@ -13,11 +14,11 @@ local QuestData = KuroLib.Quest
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local LP = Players.LocalPlayer
-local RunService = game:GetService("RunService")
 
 local KuroWindow = Window.Create(Theme, Components)
 local UserWebhookURL = ""
 local EventStarted = false
+local CurrentQuestName = nil
 
 local SAVE_FOLDER = "Kuro-Hub"
 local SAVE_FILE = SAVE_FOLDER .. "/config.json"
@@ -92,41 +93,19 @@ local function SaveToggle(name, state)
     WriteConfig()
 end
 
-local function GetClosestMob()
-    local mobs = workspace:FindFirstChild("Enemies")
-    if not mobs then return nil end
-    local closest = nil
-    local dist = math.huge
-    for _, mob in ipairs(mobs:GetChildren()) do
-        local hum = mob:FindFirstChild("Humanoid")
-        local root = mob:FindFirstChild("HumanoidRootPart")
-        if hum and root and hum.Health > 0 then
-            local d = (root.Position - LP.Character.HumanoidRootPart.Position).Magnitude
-            if d < dist then
-                dist = d
-                closest = root
-            end
-        end
-    end
-    return closest
-end
-
-local function AttackMobs()
-    local tool = LP.Character:FindFirstChildOfClass("Tool")
-    if not tool then return end
-    
-    local VirtualUser = game:GetService("VirtualUser")
-    VirtualUser:CaptureController()
-    VirtualUser:ClickButton1(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
-    
-    local args = { [1] = "TAP" }
-    tool:FindFirstChild("RemoteEvent"):FireServer(unpack(args))
-end
-
 local AutoFarmCard = Components.CreateCard(FarmTab, Theme, "Main Features")
-Components.CreateToggle(AutoFarmCard, Theme, "Auto Farm Level", "Teleport & attack mobs", GetToggleState("AutoFarm", false), function(state)
+
+Components.CreateToggle(AutoFarmCard, Theme, "Auto Farm Level", "Teleport & attack mobs based on level", GetToggleState("AutoFarm", false), function(state)
     _G.KuroAutoFarm = state
     SaveToggle("AutoFarm", state)
+    if state then
+        Scripts.AutoFarm(QuestData, CurrentQuestName)
+    end
+end)
+
+Components.CreateToggle(AutoFarmCard, Theme, "Auto Chest", "Teleport to closest chest", GetToggleState("AutoChest", false), function(state)
+    _G.KuroAutoChest = state
+    SaveToggle("AutoChest", state)
 end)
 
 Components.CreateToggle(AutoFarmCard, Theme, "Auto Buso", "Auto activate Buso", GetToggleState("AutoBuso", false), function(state)
@@ -135,22 +114,31 @@ Components.CreateToggle(AutoFarmCard, Theme, "Auto Buso", "Auto activate Buso", 
 end)
 
 task.spawn(function()
-    while task.wait() do
-        if _G.KuroAutoFarm and LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
-            local target = GetClosestMob()
-            if target then
-                LP.Character.HumanoidRootPart.CFrame = target.CFrame * CFrame.new(0, 0, 5)
-                AttackMobs()
+    while task.wait(0.5) do
+        if _G.KuroAutoChest and LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
+            local chests = workspace:FindFirstChild("ChestModels")
+            if chests then
+                local closest = nil
+                local dist = math.huge
+                for _, chest in ipairs(chests:GetChildren()) do
+                    local pos = chest:GetPivot().Position
+                    local d = (pos - LP.Character.HumanoidRootPart.Position).Magnitude
+                    if d < dist then
+                        dist = d
+                        closest = chest
+                    end
+                end
+                if closest and dist < 500 then
+                    LP.Character.HumanoidRootPart.CFrame = closest:GetPivot()
+                    task.wait(0.5)
+                end
             end
         end
         
-        if _G.KuroAutoBuso then
-            if LP.Character and LP.Character:FindFirstChild("Humanoid") then
-                local hasBuso = LP.Character:FindFirstChild("HasBuso")
-                if not hasBuso then
-                    local args = { [1] = "Buso" }
-                    game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack(args))
-                end
+        if _G.KuroAutoBuso and LP.Character then
+            if not LP.Character:FindFirstChild("HasBuso") then
+                local CommF = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes"):FindFirstChild("CommF_")
+                if CommF then CommF:InvokeServer("Buso") end
             end
         end
     end
@@ -161,7 +149,6 @@ Components.CreateToggle(RaidCard, Theme, "Auto Buy Chip", "Beli chip raid otomat
     _G.KuroRaidBuyChip = state
     SaveToggle("BuyChip", state)
 end)
-
 Components.CreateToggle(RaidCard, Theme, "Auto Start Raid", "Mulai raid otomatis", GetToggleState("StartRaid", false), function(state)
     _G.KuroRaidStart = state
     SaveToggle("StartRaid", state)
