@@ -15,6 +15,7 @@ local Window = KuroLib.Window
 local Webhook = KuroLib.Webhook
 local Events = KuroLib.Events
 local QuestData = KuroLib.Quest
+_G.KuroQuest = QuestData
 
 local KuroWindow = Window.Create(Theme, Components)
 
@@ -258,7 +259,6 @@ local cachedCakeStatus = "Not Spawned"
 local cachedEliteCount = "Unavailable"
 local cachedKenExp = "Unavailable"
 
--- Thread terpisah tiap 6 detik untuk remote CommF_ agar tidak membebani server/FPS
 task.spawn(function()
     while true do
         pcall(function()
@@ -302,7 +302,6 @@ local startTime = tick()
 task.spawn(function()
     while task.wait(1) do
         local success, err = pcall(function()
-            -- Account Data
             local data = LP:FindFirstChild("Data")
             if data then
                 local level = data:FindFirstChild("Level")
@@ -319,7 +318,6 @@ task.spawn(function()
             safeSet(statKen, cachedKenExp)
             safeSet(statElite, cachedEliteCount)
 
-            -- Server Data
             safeSet(statSession, formatTime(tick() - startTime))
             safeSet(statServerAge, formatTime(workspace.DistributedGameTime))
 
@@ -349,6 +347,10 @@ task.spawn(function()
         end
     end
 end)
+
+-- ==========================================
+-- 2. FARM TAB (2 Kolom)
+-- ==========================================
 local farmLeft, farmRight = Components.CreateColumns(TabObjects["Farm"])
 
 local mainFarmSec = Components.CreateSection(farmLeft, Theme, "Main")
@@ -403,59 +405,84 @@ Components.CreateToggle(
     end
 )
 
+-- ==========================================
+-- 3. FARM SETTINGS TAB (2 Kolom)
+-- ==========================================
 local fSetLeft, fSetRight = Components.CreateColumns(TabObjects["Farm Settings"])
 
--- Kolom Kiri: Senjata, Serangan & Jarak
 local combatSec = Components.CreateSection(fSetLeft, Theme, "Combat & Weapon")
 _G.KuroSelectWeapon = "Melee"
 _G.KuroAutoEquip = true
 _G.KuroBasicAttack = true
 _G.KuroUseSkills = false
 
-Components.CreateDropdown(combatSec, Theme, "Select Weapon", "Weapon category", { "Melee", "Sword", "Blox Fruit", "Gun" }, "Melee", function(v) _G.KuroSelectWeapon = v end)
-Components.CreateToggle(combatSec, Theme, "Auto Equip", "Equip selected weapon", true, function(s) _G.KuroAutoEquip = s end)
-Components.CreateToggle(combatSec, Theme, "Auto Basic Attack", "Primary M1 attack", true, function(s) _G.KuroBasicAttack = s end)
-Components.CreateToggle(combatSec, Theme, "Use Skills (Non-Melee)", "Optional Z/X/C/V skills", false, function(s) _G.KuroUseSkills = s end)
+Components.CreateDropdown(combatSec, Theme, "Select Weapon", "Weapon category", { "Melee", "Sword", "Blox Fruit", "Gun" }, "Melee", function(v)
+    _G.KuroSelectWeapon = v
+end)
+Components.CreateToggle(combatSec, Theme, "Auto Equip", "Equip selected weapon", true, function(s)
+    _G.KuroAutoEquip = s
+end)
+Components.CreateToggle(combatSec, Theme, "Auto Basic Attack", "Primary M1 attack", true, function(s)
+    _G.KuroBasicAttack = s
+end)
+Components.CreateToggle(combatSec, Theme, "Use Skills (Non-Melee)", "Optional Z/X/C/V skills", false, function(s)
+    _G.KuroUseSkills = s
+end)
 
 local distSec = Components.CreateSection(fSetLeft, Theme, "Position Offset")
 _G.KuroDistX, _G.KuroDistY, _G.KuroDistZ = 0, 10, 0
 
-Components.CreateSlider(distSec, Theme, "Distance X", "Left/Right offset", -20, 20, 1, 0, function(v) _G.KuroDistX = v end)
-Components.CreateSlider(distSec, Theme, "Distance Y", "Height above NPC", -20, 20, 1, 10, function(v) _G.KuroDistY = v end)
-Components.CreateSlider(distSec, Theme, "Distance Z", "Front/Back offset", -20, 20, 1, 0, function(v) _G.KuroDistZ = v end)
+Components.CreateSlider(distSec, Theme, "Distance X", "Left/Right offset", -20, 20, 1, 0, function(v)
+    _G.KuroDistX = v
+end)
+Components.CreateSlider(distSec, Theme, "Distance Y", "Height above NPC", -20, 20, 1, 10, function(v)
+    _G.KuroDistY = v
+end)
+Components.CreateSlider(distSec, Theme, "Distance Z", "Front/Back offset", -20, 20, 1, 0, function(v)
+    _G.KuroDistZ = v
+end)
 
 local buffSec = Components.CreateSection(fSetRight, Theme, "Haki & Race")
 _G.KuroAutoBuso = true
-Components.CreateToggle(buffSec, Theme, "Auto Buso", "Activate Buso Haki", true, function(s) _G.KuroAutoBuso = s end)
-Components.CreateToggle(buffSec, Theme, "Auto Ken", "Activate Ken Haki", false, function(s) _G.KuroAutoKen = s end)
-Components.CreateToggle(buffSec, Theme, "Auto Race V3", "Trigger Race V3", false, function(s) _G.KuroAutoRaceV3 = s end)
-Components.CreateToggle(buffSec, Theme, "Auto Race V4", "Trigger Race V4", false, function(s) _G.KuroAutoRaceV4 = s end)
+_G.KuroAutoKen = false
+_G.KuroAutoRaceV3 = false
+_G.KuroAutoRaceV4 = false
+
+Components.CreateToggle(buffSec, Theme, "Auto Buso", "Activate Buso Haki", true, function(s)
+    _G.KuroAutoBuso = s
+end)
+Components.CreateToggle(buffSec, Theme, "Auto Ken", "Activate Ken Haki", false, function(s)
+    _G.KuroAutoKen = s
+end)
+Components.CreateToggle(buffSec, Theme, "Auto Race V3", "Trigger Race V3", false, function(s)
+    _G.KuroAutoRaceV3 = s
+end)
+Components.CreateToggle(buffSec, Theme, "Auto Race V4", "Trigger Race V4", false, function(s)
+    _G.KuroAutoRaceV4 = s
+end)
 
 local moveSec = Components.CreateSection(fSetRight, Theme, "Movement & Mob")
 _G.KuroBringMob, _G.KuroTweenSpeed = true, 300
-Components.CreateToggle(moveSec, Theme, "Bring Mob", "Group nearby mobs", true, function(s) _G.KuroBringMob = s end)
-Components.CreateSlider(moveSec, Theme, "Tween Speed", "Studs per second", 150, 350, 5, 300, function(v) _G.KuroTweenSpeed = v end)
+
+Components.CreateToggle(moveSec, Theme, "Bring Mob", "Group nearby mobs", true, function(s)
+    _G.KuroBringMob = s
+end)
+Components.CreateSlider(moveSec, Theme, "Tween Speed", "Studs per second", 150, 350, 5, 300, function(v)
+    _G.KuroTweenSpeed = v
+end)
 
 local holdSec = Components.CreateSection(fSetRight, Theme, "Skill Hold (Optional)")
 _G.KuroHold = { Z = 0, X = 0, C = 0, V = 0 }
+
 for _, key in ipairs({ "Z", "X", "C", "V" }) do
-    Components.CreateSlider(holdSec, Theme, "Hold " .. key, "Hold duration (sec)", 0, 3, 0.1, 0, function(v) _G.KuroHold[key] = v end)
+    Components.CreateSlider(holdSec, Theme, "Hold " .. key, "Hold duration (sec)", 0, 3, 0.1, 0, function(v)
+        _G.KuroHold[key] = v
+    end)
 end
 
-
-local mobSec = Components.CreateSection(fSetRight, Theme, "Mob Control")
-
-Components.CreateToggle(
-    mobSec,
-    Theme,
-    "Bring Mob",
-    "Pull nearby mobs towards you",
-    false,
-    function(state)
-        _G.KuroBringMob = state
-    end
-)
-
+-- ==========================================
+-- 4. SHOP TAB (2 Kolom)
+-- ==========================================
 local shopLeft, shopRight = Components.CreateColumns(TabObjects["Shop"])
 
 local function buyItem(...)
@@ -516,8 +543,9 @@ buildShopSection(shopRight, "Swords & Guns", {
     { "Skull Guitar", "Soul guitar gun", "5K F", { "soulGuitarBuy", true } }
 })
 
-
-
+-- ==========================================
+-- 5. BOSS FARM & DUNGEON TAB (2 Kolom)
+-- ==========================================
 local bossLeft, bossRight = Components.CreateColumns(TabObjects["Boss Farm"])
 
 local raidSec = Components.CreateSection(bossLeft, Theme, "Raid")
@@ -560,6 +588,9 @@ Components.CreateToggle(
     end
 )
 
+-- ==========================================
+-- 6. PRIORITAS FARM TAB (2 Kolom)
+-- ==========================================
 local prioLeft, prioRight = Components.CreateColumns(TabObjects["Prioritas Farm"])
 
 local prioToggleSec = Components.CreateSection(prioLeft, Theme, "Priority Control")
@@ -592,6 +623,9 @@ Components.CreateDropdown(
     end
 )
 
+-- ==========================================
+-- 7. SETTINGS TAB (2 Kolom)
+-- ==========================================
 local settingsLeft, settingsRight = Components.CreateColumns(TabObjects["Settings"])
 
 _G.KuroWebhook = ""
