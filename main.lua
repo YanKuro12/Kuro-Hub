@@ -62,23 +62,24 @@ local KuroWindow = Window.Create(Theme, Components)
 local Tabs = {
     { Name = "Status", Icon = "rbxassetid://10723407389" },
     { Name = "Farm", Icon = "rbxassetid://10734975486" },
-    { Name = "Farm Settings", Icon = "rbxassetid://10734950309" },
+    { Name = "Farm Settings", Icon = "rbxassetid://10734965702" },
     { Name = "Boss Farm", Icon = "rbxassetid://10734962068" },
     { Name = "Prioritas Farm", Icon = "rbxassetid://10734966248" },
-    { Name = "Misc Farm" },
-    { Name = "Quest" },
-    { Name = "Items" },
-    { Name = "Raid" },
-    { Name = "Dungeon" },
-    { Name = "Sea Event" },
-    { Name = "Island Event" },
-    { Name = "Race" },
-    { Name = "Fruit" },
+    { Name = "Misc Farm", Icon = "rbxassetid://10723424505" },
+    { Name = "Quest", Icon = "rbxassetid://10723376114" },
+    { Name = "Items", Icon = "rbxassetid://10709782497" },
+    { Name = "Raid", Icon = "rbxassetid://10723374276" },
+    { Name = "Dungeon", Icon = "rbxassetid://10734951847" },
+    { Name = "Sea Event", Icon = "rbxassetid://10709761530" },
+    { Name = "Island Event", Icon = "rbxassetid://10723404337" },
+    { Name = "Race", Icon = "rbxassetid://10709818534" },
+    { Name = "Fruit", Icon = "rbxassetid://10709767827" },
     { Name = "Teleport", Icon = "rbxassetid://10734886004" },
     { Name = "Shop", Icon = "rbxassetid://10734956210" },
-    { Name = "Pvp" },
+    { Name = "Pvp", Icon = "rbxassetid://10709812784" },
     { Name = "Settings", Icon = "rbxassetid://10734950309" }
 }
+
 
 local TabObjects = {}
 
@@ -148,28 +149,38 @@ local function findLocation(locationName, mapModelName)
     return false
 end
 
-local MOON_TEXTURES = {
-    ["9709149431"] = "Full Moon (100%)",
-    ["9709149052"] = "Waxing Gibbous (75%)",
-    ["9709150401"] = "Waning Gibbous (75%)",
-    ["9709143733"] = "First Quarter (50%)",
-    ["9709149680"] = "Third Quarter (50%)",
-    ["9709135895"] = "Waxing Crescent (25%)",
-    ["9709139597"] = "Waning Crescent (25%)",
-    ["9709150086"] = "New Moon (0%)"
+local MOON_PHASES = {
+    ["9709149431"] = "Phase 🌕 : 8/8",
+    ["9709149052"] = "Phase 🌔 : 7/8",
+    ["9709143733"] = "Phase 🌓 : 6/8",
+    ["9709135895"] = "Phase 🌒 : 5/8",
+    ["9709150086"] = "Phase 🌑 : 4/8",
+    ["9709139597"] = "Phase 🌘 : 3/8",
+    ["9709149680"] = "Phase 🌗 : 2/8",
+    ["9709150401"] = "Phase 🌖 : 1/8"
 }
 
 local function getMoonStatus()
     local sky = Lighting:FindFirstChildOfClass("Sky")
     if not sky then
-        return "Unavailable"
+        return "Phase 🌑 : 0/8 0 Sec"
     end
 
     local moonId = string.match(tostring(sky.MoonTextureId or ""), "%d+")
-    local phase = MOON_TEXTURES[moonId] or "Unknown"
-    local isNight = (Lighting.ClockTime >= 18 or Lighting.ClockTime < 5)
+    local phaseText = MOON_PHASES[moonId] or "Phase 🌑 : 0/8"
+    local clock = Lighting.ClockTime
+    local hoursLeft = 0
 
-    return phase .. (isNight and " [Night]" or " [Day]")
+    if clock >= 18 then
+        hoursLeft = (24 - clock) + 5
+    elseif clock < 5 then
+        hoursLeft = 5 - clock
+    else
+        hoursLeft = 18 - clock
+    end
+
+    local secsLeft = math.max(0, math.floor(hoursLeft * 60))
+    return phaseText .. " " .. tostring(secsLeft) .. " Sec"
 end
 
 local function createGridSection(parent, titleText, layoutOrder)
@@ -275,26 +286,26 @@ local statLevel = Components.CreateStatCard(accountGrid, Theme, "Level")
 local statBeli = Components.CreateStatCard(accountGrid, Theme, "Beli")
 local statFragments = Components.CreateStatCard(accountGrid, Theme, "Fragments")
 local statRace = Components.CreateStatCard(accountGrid, Theme, "Race")
-local statKen = Components.CreateStatCard(accountGrid, Theme, "Ken Level")
-local statElite = Components.CreateStatCard(accountGrid, Theme, "Elite Hunter")
 
-local serverGrid = createGridSection(TabObjects["Status"], "Server Data", 3)
+local localStatsGrid = createGridSection(TabObjects["Status"], "Local Stats", 3)
 
-local statPlaceId = Components.CreateStatCard(serverGrid, Theme, "Place ID")
-local statSession = Components.CreateStatCard(serverGrid, Theme, "Session Time")
-local statServerAge = Components.CreateStatCard(serverGrid, Theme, "Server Age")
-local statCakePrince = Components.CreateStatCard(serverGrid, Theme, "Cake Prince")
-local statMirage = Components.CreateStatCard(serverGrid, Theme, "Mirage Island")
-local statPrehistoric = Components.CreateStatCard(serverGrid, Theme, "Prehistoric Island")
-local statFrozen = Components.CreateStatCard(serverGrid, Theme, "Frozen Dimension")
-local statKitsune = Components.CreateStatCard(serverGrid, Theme, "Kitsune Island")
-local statMoon = Components.CreateStatCard(serverGrid, Theme, "Moon Status")
+local statElite = Components.CreateStatCard(localStatsGrid, Theme, "Elite Progress")
+local statKen = Components.CreateStatCard(localStatsGrid, Theme, "Ken Level")
+local statCakePrince = Components.CreateStatCard(localStatsGrid, Theme, "Cake Prince")
+local statMirage = Components.CreateStatCard(localStatsGrid, Theme, "Mystic Island")
+local statMoon = Components.CreateStatCard(localStatsGrid, Theme, "Moon Status")
+local statPrehistoric = Components.CreateStatCard(localStatsGrid, Theme, "Prehistoric Island")
+local statSpy = Components.CreateStatCard(localStatsGrid, Theme, "Spy Status")
+local statAwakened = Components.CreateStatCard(localStatsGrid, Theme, "Awakened Bosses")
+local statRaceTier = Components.CreateStatCard(localStatsGrid, Theme, "Race Tier")
+local statPullLever = Components.CreateStatCard(localStatsGrid, Theme, "Pull Lever")
 
-safeSet(statPlaceId, game.PlaceId)
-
-local cachedCakeStatus = "Not Spawned"
-local cachedEliteCount = "Unavailable"
-local cachedKenExp = "Unavailable"
+local cachedCakeStatus = "Killed: 0 / 500"
+local cachedEliteCount = "Elite Progress: 0"
+local cachedKenExp = "0 / 5000"
+local cachedSpyStatus = "Checking..."
+local cachedPullLever = "Pull Lever: ❌"
+local cachedRaceTier = "Tier: 1"
 
 task.spawn(function()
     while true do
@@ -310,7 +321,7 @@ task.spawn(function()
                 local left = string.match(cakeRes, "%d+")
                 if left then
                     local killed = math.max(0, 500 - tonumber(left))
-                    cachedCakeStatus = killed .. "/500"
+                    cachedCakeStatus = "Killed: " .. tostring(killed) .. " / 500"
                 elseif string.find(string.lower(cakeRes), "open", 1, true) then
                     cachedCakeStatus = "Portal Ready"
                 end
@@ -320,13 +331,39 @@ task.spawn(function()
             if type(eliteRes) == "string" then
                 local count = string.match(eliteRes, "%d+")
                 if count then
-                    cachedEliteCount = count .. " Defeated"
+                    cachedEliteCount = "Elite Progress: " .. tostring(count)
                 end
             end
 
             local kenRes = commF:InvokeServer("KenTalk", "Check")
             if type(kenRes) == "number" or type(kenRes) == "string" then
-                cachedKenExp = tostring(kenRes)
+                cachedKenExp = tostring(kenRes) .. " / 5000"
+            end
+
+            local spyRes = commF:InvokeServer("InfoLeviathan", "1")
+            if type(spyRes) == "string" then
+                local lowerSpy = string.lower(spyRes)
+                if string.find(lowerSpy, "ready", 1, true) or string.find(lowerSpy, "bribe", 1, true) or string.find(lowerSpy, "clue", 1, true) then
+                    cachedSpyStatus = "Ready To Bribe Spy"
+                elseif string.find(lowerSpy, "cool", 1, true) or string.find(lowerSpy, "wait", 1, true) then
+                    cachedSpyStatus = "Spy On Cooldown"
+                else
+                    cachedSpyStatus = spyRes
+                end
+            end
+
+            local leverRes = commF:InvokeServer("CheckTempleDoor")
+            if leverRes == true or (type(leverRes) == "string" and string.find(string.lower(leverRes), "open", 1, true)) then
+                cachedPullLever = "Pull Lever: ✅"
+            else
+                cachedPullLever = "Pull Lever: ❌"
+            end
+
+            local tierRes = commF:InvokeServer("Wenlocktoad", "1")
+            if type(tierRes) == "number" then
+                cachedRaceTier = "Tier: " .. tostring(tierRes)
+            elseif LP.Character:FindFirstChild("RaceTransformed") then
+                cachedRaceTier = "Tier: 4+"
             end
         end)
 
@@ -334,11 +371,9 @@ task.spawn(function()
     end
 end)
 
-local startTime = tick()
-
 task.spawn(function()
     while task.wait(1) do
-        local success, err = pcall(function()
+        pcall(function()
             local data = LP:FindFirstChild("Data")
             if data then
                 local level = data:FindFirstChild("Level")
@@ -352,11 +387,8 @@ task.spawn(function()
                 safeSet(statRace, race and tostring(race.Value) or "Unavailable")
             end
 
-            safeSet(statKen, cachedKenExp)
             safeSet(statElite, cachedEliteCount)
-
-            safeSet(statSession, formatTime(tick() - startTime))
-            safeSet(statServerAge, formatTime(workspace.DistributedGameTime))
+            safeSet(statKen, cachedKenExp)
 
             local enemies = workspace:FindFirstChild("Enemies")
             local doughKing = (enemies and enemies:FindFirstChild("Dough King"))
@@ -365,23 +397,21 @@ task.spawn(function()
                 or ReplicatedStorage:FindFirstChild("Cake Prince")
 
             if doughKing then
-                safeSet(statCakePrince, "Dough King")
+                safeSet(statCakePrince, "Dough King Spawned")
             elseif cakePrince then
-                safeSet(statCakePrince, "Spawned")
+                safeSet(statCakePrince, "Cake Prince Spawned")
             else
                 safeSet(statCakePrince, cachedCakeStatus)
             end
 
-            safeSet(statMirage, findLocation("Mirage Island", "MysticIsland") and "Found" or "Not Found")
-            safeSet(statPrehistoric, findLocation("Prehistoric Island", "PrehistoricIsland") and "Found" or "Not Found")
-            safeSet(statFrozen, findLocation("Frozen Dimension", "FrozenDimension") and "Found" or "Not Found")
-            safeSet(statKitsune, findLocation("Kitsune Island", "KitsuneIsland") and "Found" or "Not Found")
+            safeSet(statMirage, "Mirage Island: " .. (findLocation("Mirage Island", "MysticIsland") and "✅" or "❌"))
             safeSet(statMoon, getMoonStatus())
+            safeSet(statPrehistoric, "Prehistoric Island: " .. (findLocation("Prehistoric Island", "PrehistoricIsland") and "✅" or "❌"))
+            safeSet(statSpy, cachedSpyStatus)
+            safeSet(statAwakened, "Auto Awakened Bosses is " .. (_G.KuroAutoAwakened and "on" or "off"))
+            safeSet(statRaceTier, cachedRaceTier)
+            safeSet(statPullLever, cachedPullLever)
         end)
-
-        if not success then
-            warn("[KuroHub] Status update error:", err)
-        end
     end
 end)
 
