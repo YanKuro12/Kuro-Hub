@@ -275,7 +275,8 @@ end
 local KuroWindow = Window.Create(Theme, Components)
 
 local Tabs = {
-    { Name = "Status", Icon = "rbxassetid://10723407389" },
+    { Name = "Home", Icon = "rbxassetid://10723407389" },
+    { Name = "Status", Icon = "rbxassetid://10723346959" },
     { Name = "Farm", Icon = "rbxassetid://10734975486" },
     { Name = "Farm Settings", Icon = "rbxassetid://10734965702" },
     { Name = "Boss Farm", Icon = "rbxassetid://10734962068" },
@@ -329,7 +330,7 @@ profileCard.Size = UDim2.new(1, -5, 0, 68)
 profileCard.BackgroundColor3 = Theme.Current.surface
 profileCard.BorderSizePixel = 0
 profileCard.LayoutOrder = 1
-profileCard.Parent = TabObjects["Status"]
+profileCard.Parent = TabObjects["Home"]
 Theme.Register(profileCard, "BackgroundColor3", "surface")
 
 local profileCorner = Instance.new("UICorner")
@@ -391,28 +392,111 @@ userLabel.TextTruncate = Enum.TextTruncate.AtEnd
 userLabel.Parent = profileCard
 Theme.Register(userLabel, "TextColor3", "textMuted")
 
-local accountGrid = createGridSection(TabObjects["Status"], "Account Data", 2)
-local statLevel = Components.CreateStatCard(accountGrid, Theme, "Level")
-local statBeli = Components.CreateStatCard(accountGrid, Theme, "Beli")
-local statFragments = Components.CreateStatCard(accountGrid, Theme, "Fragments")
-local statRace = Components.CreateStatCard(accountGrid, Theme, "Race")
+local homeLeft, homeRight = Components.CreateColumns(TabObjects["Home"])
+local accSec = Components.CreateSection(homeLeft, Theme, "Account & Race")
+local activeSec = Components.CreateSection(homeRight, Theme, "Script Active")
 
-local localStatsGrid = createGridSection(TabObjects["Status"], "Local Stats", 3)
+local activeWrap = Instance.new("Frame")
+activeWrap.Name = "ActiveWrap"
+activeWrap.Size = UDim2.new(1, 0, 0, 0)
+activeWrap.AutomaticSize = Enum.AutomaticSize.Y
+activeWrap.BackgroundTransparency = 1
+activeWrap.Parent = activeSec
+
+local activePad = Instance.new("UIPadding")
+activePad.PaddingTop = UDim.new(0, 6)
+activePad.PaddingBottom = UDim.new(0, 6)
+activePad.PaddingLeft = UDim.new(0, 8)
+activePad.PaddingRight = UDim.new(0, 8)
+activePad.Parent = activeWrap
+
+local activeListLayout = Instance.new("UIListLayout")
+activeListLayout.Padding = UDim.new(0, 6)
+activeListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+activeListLayout.Parent = activeWrap
+
+local function renderActiveScripts(list)
+    for _, child in ipairs(activeWrap:GetChildren()) do
+        if child:IsA("Frame") then
+            child:Destroy()
+        end
+    end
+
+    for idx, featureName in ipairs(list) do
+        local row = Instance.new("Frame")
+        row.Name = "ActiveItem_" .. tostring(idx)
+        row.Size = UDim2.new(1, 0, 0, 30)
+        row.BackgroundColor3 = Theme.Current.surfaceAlt
+        row.BorderSizePixel = 0
+        row.LayoutOrder = idx
+        row.Parent = activeWrap
+        Theme.Register(row, "BackgroundColor3", "surfaceAlt")
+
+        local rowCorner = Instance.new("UICorner")
+        rowCorner.CornerRadius = UDim.new(0, 7)
+        rowCorner.Parent = row
+
+        local dot = Instance.new("Frame")
+        dot.Name = "Dot"
+        dot.Size = UDim2.fromOffset(7, 7)
+        dot.Position = UDim2.new(0, 10, 0.5, -3)
+        dot.BackgroundColor3 = Theme.Current.accent
+        dot.BorderSizePixel = 0
+        dot.Parent = row
+        Theme.Register(dot, "BackgroundColor3", "accent")
+
+        local dotCorner = Instance.new("UICorner")
+        dotCorner.CornerRadius = UDim.new(1, 0)
+        dotCorner.Parent = dot
+
+        local lbl = Instance.new("TextLabel")
+        lbl.Name = "Label"
+        lbl.Size = UDim2.new(1, -28, 1, 0)
+        lbl.Position = UDim2.fromOffset(24, 0)
+        lbl.BackgroundTransparency = 1
+        lbl.Text = featureName
+        lbl.TextColor3 = Theme.Current.text
+        lbl.Font = Enum.Font.GothamMedium
+        lbl.TextSize = 12
+        lbl.TextXAlignment = Enum.TextXAlignment.Left
+        lbl.TextTruncate = Enum.TextTruncate.AtEnd
+        lbl.Parent = row
+        Theme.Register(lbl, "TextColor3", "text")
+    end
+end
+
+Handler.OnActiveChanged(renderActiveScripts)
+renderActiveScripts(Handler.ActiveList)
+
+local statLevel = Components.CreateStatCard(accSec, Theme, "Level")
+local statBeli = Components.CreateStatCard(accSec, Theme, "Beli")
+local statFragments = Components.CreateStatCard(accSec, Theme, "Fragments")
+local statRace = Components.CreateStatCard(accSec, Theme, "Race")
+local statRaceTier = Components.CreateStatCard(accSec, Theme, "Race Tier")
+
+local localStatsGrid = createGridSection(TabObjects["Status"], "World & Server Status", 1)
 local statusCards = {
     Level = statLevel,
     Beli = statBeli,
     Fragments = statFragments,
     Race = statRace,
+    RaceTier = statRaceTier,
     Elite = Components.CreateStatCard(localStatsGrid, Theme, "Elite Progress"),
     Ken = Components.CreateStatCard(localStatsGrid, Theme, "Ken Level"),
     CakePrince = Components.CreateStatCard(localStatsGrid, Theme, "Cake Prince"),
     Mirage = Components.CreateStatCard(localStatsGrid, Theme, "Mystic Island"),
-    Moon = Components.CreateStatCard(localStatsGrid, Theme, "Moon Status"),
+    Kitsune = Components.CreateStatCard(localStatsGrid, Theme, "Kitsune Island"),
     Prehistoric = Components.CreateStatCard(localStatsGrid, Theme, "Prehistoric Island"),
+    FrozenDimension = Components.CreateStatCard(localStatsGrid, Theme, "Frozen Dimension"),
+    FruitSpawned = Components.CreateStatCard(localStatsGrid, Theme, "Fruit Spawned"),
+    Moon = Components.CreateStatCard(localStatsGrid, Theme, "Moon Status"),
     Spy = Components.CreateStatCard(localStatsGrid, Theme, "Spy Status"),
     Awakened = Components.CreateStatCard(localStatsGrid, Theme, "Awakened Bosses"),
-    RaceTier = Components.CreateStatCard(localStatsGrid, Theme, "Race Tier"),
-    PullLever = Components.CreateStatCard(localStatsGrid, Theme, "Pull Lever")
+    PullLever = Components.CreateStatCard(localStatsGrid, Theme, "Pull Lever"),
+    Bounty = Components.CreateStatCard(localStatsGrid, Theme, "Bounty / Honor"),
+    Sea = Components.CreateStatCard(localStatsGrid, Theme, "Current Sea"),
+    PlayerCount = Components.CreateStatCard(localStatsGrid, Theme, "Players"),
+    ServerAge = Components.CreateStatCard(localStatsGrid, Theme, "Server Age")
 }
 
 if StatusLib and StatusLib.Start then
@@ -442,7 +526,7 @@ mainFarmSec:Toggle("Auto Farm Level", "Farm mobs matching your current level", _
 end)
 mainFarmSec:Toggle("Accept Quest at NPC", "Automatically claim quest before farming", _G.KuroFarm, "AcceptQuest", function(s)
     _G.KuroAcceptQuest = s
-end)
+end, true)
 mainFarmSec:Toggle("Auto Farm Nearest", "Attack closest enemies around you", _G.KuroFarm, "AutoNearest", stopFlyIfOff)
 
 local matSec = Handler.Section(farmLeft, "Material Farm")
@@ -463,9 +547,9 @@ local fSetLeft, fSetRight = Components.CreateColumns(TabObjects["Farm Settings"]
 
 local combatSec = Handler.Section(fSetLeft, "Combat & Weapon")
 combatSec:Dropdown("Select Weapon", "Active combat category", { "Melee", "Sword", "Blox Fruit", "Gun" }, _G, "KuroSelectWeapon")
-combatSec:Toggle("Auto Equip", "Automatically equip chosen weapon", _G, "KuroAutoEquip")
-combatSec:Toggle("Auto Basic Attack", "Fast M1 melee/sword attack", _G, "KuroBasicAttack")
-combatSec:Toggle("Use Skills", "Cast Z/X/C/V skills during farm", _G, "KuroUseSkills")
+combatSec:Toggle("Auto Equip", "Automatically equip chosen weapon", _G, "KuroAutoEquip", nil, true)
+combatSec:Toggle("Auto Basic Attack", "Fast M1 melee/sword attack", _G, "KuroBasicAttack", nil, true)
+combatSec:Toggle("Use Skills", "Cast Z/X/C/V skills during farm", _G, "KuroUseSkills", nil, true)
 
 local distSec = Handler.Section(fSetLeft, "Position Offset")
 distSec:Slider("Distance X", "Left/Right offset", _G, "KuroDistX", -20, 20, 1)
@@ -479,13 +563,13 @@ statSec:Dropdown("Select Stat", "Stat category to upgrade", { "Melee", "Defense"
 statSec:Toggle("Auto Allocate Stats", "Spend available stat points automatically", _G.KuroFarm, "AutoStats")
 
 local buffSec = Handler.Section(fSetRight, "Haki & Race")
-buffSec:Toggle("Auto Buso", "Keep Armament Haki active", _G, "KuroAutoBuso")
-buffSec:Toggle("Auto Ken", "Keep Observation Haki active", _G, "KuroAutoKen")
-buffSec:Toggle("Auto Race V3", "Trigger Race V3 skill automatically", _G, "KuroAutoRaceV3")
-buffSec:Toggle("Auto Race V4", "Trigger Awakening transformation", _G, "KuroAutoRaceV4")
+buffSec:Toggle("Auto Buso", "Keep Armament Haki active", _G, "KuroAutoBuso", nil, true)
+buffSec:Toggle("Auto Ken", "Keep Observation Haki active", _G, "KuroAutoKen", nil, true)
+buffSec:Toggle("Auto Race V3", "Trigger Race V3 skill automatically", _G, "KuroAutoRaceV3", nil, true)
+buffSec:Toggle("Auto Race V4", "Trigger Awakening transformation", _G, "KuroAutoRaceV4", nil, true)
 
 local moveSec = Handler.Section(fSetRight, "Movement & Mob")
-moveSec:Toggle("Bring Mob", "Magnetize nearby mobs together", _G, "KuroBringMob")
+moveSec:Toggle("Bring Mob", "Magnetize nearby mobs together", _G, "KuroBringMob", nil, true)
 moveSec:Slider("Tween Speed", "Flight movement speed", _G, "KuroTweenSpeed", 150, 350, 5)
 
 local holdSec = Handler.Section(fSetRight, "Skill Hold Duration")
@@ -543,7 +627,7 @@ local miscLeft, miscRight = Components.CreateColumns(TabObjects["Misc Farm"])
 
 local resSec = Handler.Section(miscLeft, "Resources & Materials")
 resSec:Toggle("Auto Chest Tween", "Fly across map collecting chests", _G.KuroMisc, "AutoChest", stopFlyIfOff)
-resSec:Toggle("Stop Chest on Rare Item", "Pause on God's Chalice or Fist of Darkness", _G.KuroMisc, "StopRareItem")
+resSec:Toggle("Stop Chest on Rare Item", "Pause on God's Chalice or Fist of Darkness", _G.KuroMisc, "StopRareItem", nil, true)
 resSec:Toggle("Auto Farm Bones", "Farm Haunted Castle mobs for Bones", _G.KuroMisc, "AutoBones", stopFlyIfOff)
 resSec:Toggle("Auto Random Surprise", "Roll Death King surprise with Bones", _G.KuroMisc, "AutoSurprise")
 resSec:Toggle("Auto Farm Ectoplasm", "Farm Cursed Ship mobs for Ectoplasm", _G.KuroMisc, "AutoEctoplasm", stopFlyIfOff)
@@ -622,7 +706,7 @@ local seaLeft, seaRight = Components.CreateColumns(TabObjects["Sea Event"])
 local boatSec = Handler.Section(seaLeft, "Boat & Navigation")
 boatSec:Dropdown("Select Boat", "Boat model to spawn and drive", { "Guardian", "Pirate Grand Brigade", "Marine Grand Brigade", "Beast Hunter", "Miracle", "The Sentinel" }, _G.KuroSea, "SelectedBoat")
 boatSec:Toggle("Auto Sail Sea Danger", "Drive boat automatically into Danger Zone", _G.KuroSea, "AutoSail", stopFlyIfOff)
-boatSec:Toggle("Auto Avoid Sea Rocks", "Steer boat around obstacles", _G.KuroSea, "AvoidRocks")
+boatSec:Toggle("Auto Avoid Sea Rocks", "Steer boat around obstacles", _G.KuroSea, "AvoidRocks", nil, true)
 boatSec:Slider("Boat Speed", "Custom boat sailing speed", _G.KuroSea, "BoatSpeed", 150, 450, 10)
 
 local seaMobSec = Handler.Section(seaRight, "Sea Events & Bosses")
@@ -645,7 +729,7 @@ end)
 
 local leviSec = Handler.Section(ieLeft, "Leviathan")
 leviSec:Toggle("Auto Kill Leviathan", "Hover above & attack Leviathan", _G.KuroEvents, "KillLeviathan", stopFlyIfOff)
-leviSec:Toggle("Spread Damage Across Segments", "Rotate segments after threshold", _G.KuroEvents, "SpreadDamage")
+leviSec:Toggle("Spread Damage Across Segments", "Rotate segments after threshold", _G.KuroEvents, "SpreadDamage", nil, true)
 leviSec:Slider("Damage Per Segment", "Damage limit before switching segment", _G.KuroEvents, "DamagePerSegment", 5000, 100000, 2500)
 leviSec:Toggle("Auto Find Leviathan Gate", "Tween to Frozen Dimension gate", _G.KuroEvents, "FindGate", stopFlyIfOff)
 leviSec:Toggle("Auto Open Gate", "Trigger gate interaction", _G.KuroEvents, "OpenGate")
@@ -684,13 +768,13 @@ local phSec = Handler.Section(ieRight, "Prehistoric Event")
 phSec:Toggle("Find Prehistoric", "Tween to Prehistoric Island", _G.KuroPH, "FindPrehistoric", stopFlyIfOff)
 phSec:Toggle("Start Prehistoric", "Trigger relic & lower volcano pressure", _G.KuroPH, "StartPrehistoric", stopFlyIfOff)
 phSec:Toggle("Instant Kill Golem", "Eliminate Lava Golems automatically", _G.KuroPH, "InstantKillGolem")
-phSec:Toggle("Avoid Volcano Crater", "Keep safe distance from top lava", _G.KuroPH, "AvoidCrater")
+phSec:Toggle("Avoid Volcano Crater", "Keep safe distance from top lava", _G.KuroPH, "AvoidCrater", nil, true)
 phSec:Toggle("Auto Craft Volcano Magnet", "Craft Volcanic Magnet if missing", _G.KuroPH, "CraftMagnet")
 phSec:Toggle("Auto Collect Bones", "Collect Dinosaur Bones", _G.KuroPH, "AutoCollectBones", stopFlyIfOff)
 phSec:Toggle("Auto Collect Egg", "Grab Dragon Egg", _G.KuroPH, "AutoCollectEgg", stopFlyIfOff)
-phSec:Toggle("Ignore Bones", "Skip Dinosaur Bones", _G.KuroPH, "IgnoreBones")
-phSec:Toggle("Ignore Eggs", "Skip Dragon Egg", _G.KuroPH, "IgnoreEggs")
-phSec:Toggle("Reset After Prehistoric", "Reset character after looting", _G.KuroPH, "ResetAfter")
+phSec:Toggle("Ignore Bones", "Skip Dinosaur Bones", _G.KuroPH, "IgnoreBones", nil, true)
+phSec:Toggle("Ignore Eggs", "Skip Dragon Egg", _G.KuroPH, "IgnoreEggs", nil, true)
+phSec:Toggle("Reset After Prehistoric", "Reset character after looting", _G.KuroPH, "ResetAfter", nil, true)
 
 local raceLeft, raceRight = Components.CreateColumns(TabObjects["Race"])
 
@@ -876,14 +960,14 @@ webhookSec:Button("Test Webhook", "Send test embed to Discord", "Test", function
         Webhook.SendConnection(_G.KuroWebhook)
     end
 end)
-webhookSec:Toggle("Notify Random / Found Fruit", "Alert on gacha or rare loot", _G.KuroWebhookConfig, "RandomFruit")
-webhookSec:Toggle("Notify Fruit Storage", "Alert when storing fruit", _G.KuroWebhookConfig, "FruitStorage")
-webhookSec:Toggle("Notify Kick / Disconnect", "Alert on kick or server leave", _G.KuroWebhookConfig, "KickDisconnect")
-webhookSec:Toggle("Notify Island Events", "Alert when sea/island events spawn", _G.KuroWebhookConfig, "EventSpawn")
-webhookSec:Toggle("Notify Level Up", "Alert when character levels up", _G.KuroWebhookConfig, "LevelUp")
+webhookSec:Toggle("Notify Random / Found Fruit", "Alert on gacha or rare loot", _G.KuroWebhookConfig, "RandomFruit", nil, true)
+webhookSec:Toggle("Notify Fruit Storage", "Alert when storing fruit", _G.KuroWebhookConfig, "FruitStorage", nil, true)
+webhookSec:Toggle("Notify Kick / Disconnect", "Alert on kick or server leave", _G.KuroWebhookConfig, "KickDisconnect", nil, true)
+webhookSec:Toggle("Notify Island Events", "Alert when sea/island events spawn", _G.KuroWebhookConfig, "EventSpawn", nil, true)
+webhookSec:Toggle("Notify Level Up", "Alert when character levels up", _G.KuroWebhookConfig, "LevelUp", nil, true)
 
 local utilSec = Handler.Section(settingsLeft, "Utility & Performance")
-utilSec:Toggle("Anti-AFK", "Prevent 20-minute idle disconnect", _G, "KuroAntiAFK")
+utilSec:Toggle("Anti-AFK", "Prevent 20-minute idle disconnect", _G, "KuroAntiAFK", nil, true)
 utilSec:Button("FPS Boost", "Lower textures & particles for smoother FPS", "Apply", function()
     for _, obj in ipairs(Workspace:GetDescendants()) do
         if obj:IsA("BasePart") then
@@ -905,7 +989,7 @@ LP.Idled:Connect(function()
 end)
 
 local configSec = Handler.Section(settingsRight, "Configuration")
-configSec:Toggle("Auto Save", "Save settings automatically every 5s", SaveSystem, "AutoSave")
+configSec:Toggle("Auto Save", "Save settings automatically every 5s", SaveSystem, "AutoSave", nil, true)
 configSec:Button("Save Config", "Save current settings to file", "Save", function()
     SaveSystem.Save(Theme)
 end)
