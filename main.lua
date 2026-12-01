@@ -863,51 +863,177 @@ end)
 
 local shopLeft, shopRight = Components.CreateColumns(TabObjects["Shop"])
 
-local function buildShopSection(parent, sectionTitle, items)
+local function buildShopButtons(parent, sectionTitle, items)
     local sec = Handler.Section(parent, sectionTitle)
     for _, item in ipairs(items) do
         sec:Button(item[1], item[2], item[3], function()
             invokeComm(unpack(item[4]))
         end)
     end
+    return sec
 end
 
-buildShopSection(shopLeft, "Abilities", {
-    { "Air Jump", "Double jump ability", "$10K", { "BuyHaki", "Geppo" } },
-    { "Aura (Buso)", "Armament Haki", "$25K", { "BuyHaki", "Buso" } },
-    { "Flash Step", "Short teleport", "$100K", { "BuyHaki", "Soru" } },
-    { "Instinct (Ken)", "Observation Haki", "$750K", { "KenTalk", "Buy" } }
+local redeemCodes = {
+    "kittgaming", "Sub2Fer999", "Enyu_is_Pro", "Magicbus", "JCWK",
+    "Starcodeheo", "Bluxxy", "fudd10_v2", "SUB2GAMERROBOT_EXP1",
+    "Sub2NoobMaster123", "Sub2UncleKizaru", "Sub2Daigrock", "Axiore",
+    "TantaiGaming", "StrawHatMaine", "Sub2OfficialNoobie", "Fudd10",
+    "Bignews", "TheGreatAce", "SECRET_ADMIN", "SUB2CAPTAINMAUI",
+    "DEVSCOOKING", "NOOB_REFUND", "TY_FOR_WATCHING", "GAMER_ROBOT_1M"
+}
+
+local codeSec = Handler.Section(shopLeft, "Code")
+codeSec:Button("Redeem All Codes", "Redeems every available code for free rewards.", "Redeem", function()
+    local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+    local redeemRemote = remotes and remotes:FindFirstChild("Redeem")
+    if redeemRemote and redeemRemote:IsA("RemoteFunction") then
+        task.spawn(function()
+            for _, code in ipairs(redeemCodes) do
+                pcall(function()
+                    redeemRemote:InvokeServer(code)
+                end)
+                task.wait(0.15)
+            end
+        end)
+    end
+end)
+
+buildShopButtons(shopLeft, "Abilities", {
+    { "Geppo (10,000)", "Buys the Geppo ability for 10,000 Beli.", "Buy", { "BuyHaki", "Geppo" } },
+    { "Buso (25,000)", "Buys Buso (Armament) Haki for 25,000 Beli.", "Buy", { "BuyHaki", "Buso" } },
+    { "Soru (100,000)", "Buys the Soru ability for 100,000 Beli.", "Buy", { "BuyHaki", "Soru" } },
+    { "Observation Haki (750,000)", "Buys Observation Haki for 750,000 Beli.", "Buy", { "KenTalk", "Buy" } }
 })
 
-buildShopSection(shopLeft, "Races & Fragments", {
-    { "Ghoul Race", "Switch to Ghoul", "100 Ecto", { "Ectoplasm", "Change", 4 } },
-    { "Cyborg Race", "Switch to Cyborg", "2.5K F", { "CyborgTrainer", "Buy" } },
-    { "Draco Race", "Switch to Draco", "Dragon", { "DracoTrainer", "Buy" } },
-    { "Stat Refund", "Reset stat points", "2.5K F", { "BlackbeardReward", "Refund", "2" } },
-    { "Race Reroll", "Reroll current race", "3K F", { "BlackbeardReward", "Reroll", "2" } }
+buildShopButtons(shopLeft, "Races", {
+    { "Ghoul Race", "Changes your race to Ghoul.", "Equip", { "Ectoplasm", "Change", 4 } },
+    { "Cyborg Race", "Changes your race to Cyborg.", "Equip", { "CyborgTrainer", "Buy" } },
+    { "Draco Race", "Changes your race to Draco.", "Equip", { "DracoTrainer", "Buy" } }
 })
 
-buildShopSection(shopRight, "Fighting Styles", {
-    { "Dark Step", "Sanji style", "$150K", { "BuyBlackLeg" } },
-    { "Electric", "Mink style", "$500K", { "BuyElectro" } },
-    { "Water Kung Fu", "Fishman style", "$750K", { "BuyFishmanKarate" } },
-    { "Dragon Breath", "Sabo claw", "1.5K F", { "BlackbeardReward", "DragonClaw", "2" } },
-    { "Superhuman", "Combined martial arts", "$3M", { "BuySuperhuman" } },
-    { "Death Step", "Upgraded Dark Step", "$2.5M", { "BuyDeathStep" } },
-    { "Sharkman Karate", "Upgraded Kung Fu", "$2.5M", { "BuySharkmanKarate" } },
-    { "Electric Claw", "Upgraded Electric", "$3M", { "BuyElectricClaw" } },
-    { "Dragon Talon", "Upgraded Dragon", "$3M", { "BuyDragonTalon" } },
-    { "Godhuman", "Ultimate martial arts", "$5M", { "BuyGodhuman" } },
-    { "Sanguine Art", "Vampiric style", "$5M", { "BuySanguineArt" } }
+buildShopButtons(shopLeft, "Epic", {
+    { "Skull Guitar", "Buys the Skull Guitar from the shop.", "Buy", { "soulGuitarBuy", true } }
 })
 
-buildShopSection(shopRight, "Swords & Guns", {
-    { "Dual-Headed Blade", "Double blade sword", "$400K", { "BuyItem", "Dual-Headed Blade" } },
-    { "Soul Cane", "Ice sword", "$750K", { "BuyItem", "Soul Cane" } },
-    { "Bisento", "Whitebeard polearm", "$1M", { "BuyItem", "Bisento" } },
-    { "Bizarre Revolver", "Ectoplasm gun", "25 Ecto", { "Ectoplasm", "Buy", 1 } },
-    { "Kabucha", "Sling weapon", "1.5K F", { "BlackbeardReward", "Slingshot", "2" } },
-    { "Skull Guitar", "Soul guitar gun", "5K F", { "soulGuitarBuy", true } }
+buildShopButtons(shopLeft, "Fragments", {
+    { "Refund Stats (2,500)", "Refunds your stat points for 2,500 Fragments.", "Buy", { "BlackbeardReward", "Refund", "2" } },
+    { "Reroll Race (3,000)", "Rerolls your race for 3,000 Fragments.", "Buy", { "BlackbeardReward", "Reroll", "2" } }
+})
+
+buildShopButtons(shopLeft, "Guns", {
+    { "Kabucha (2,500 Fragments)", "Buys the Kabucha weapon for 2,500 Fragments.", "Buy", { "BlackbeardReward", "Slingshot", "2" } },
+    { "Slingshot (5,000 Beli)", "Buys the Slingshot for 5,000 Beli.", "Buy", { "BuyItem", "Slingshot" } },
+    { "Musket (8,000 Beli)", "Buys the Musket for 8,000 Beli.", "Buy", { "BuyItem", "Musket" } },
+    { "Flintlock (10,500 Beli)", "Buys the Flintlock for 10,500 Beli.", "Buy", { "BuyItem", "Flintlock" } },
+    { "Refined Slingshot (30,000 Beli)", "Buys the Refined Slingshot for 30,000 Beli.", "Buy", { "BuyItem", "Refined Slingshot" } },
+    { "Refined Flintlock (65,000 Beli)", "Buys the Refined Flintlock for 65,000 Beli.", "Buy", { "BuyItem", "Refined Flintlock" } },
+    { "Cannon (100,000 Beli)", "Buys the Cannon for 100,000 Beli.", "Buy", { "BuyItem", "Cannon" } },
+    { "Bizarre Revolver (25 Ectoplasm)", "Buys the Bizarre Revolver for 25 Ectoplasm.", "Buy", { "Ectoplasm", "Buy", 1 } }
+})
+
+local showcaseOverlay = nil
+local showSec = Handler.Section(shopRight, "Show")
+showSec:Button("Show Items Picture", "Displays a picture of your inventory, level, race...", "Show", function()
+    if showcaseOverlay and showcaseOverlay.Parent then
+        showcaseOverlay.Visible = true
+        return
+    end
+
+    local parentGui = (gethui and gethui()) or game:GetService("CoreGui")
+    local existing = parentGui:FindFirstChild("KuroShowcaseGui")
+    if existing then
+        existing:Destroy()
+    end
+
+    local sg = Instance.new("ScreenGui")
+    sg.Name = "KuroShowcaseGui"
+    sg.ResetOnSpawn = false
+    sg.Parent = parentGui
+
+    local card = Instance.new("Frame")
+    card.Size = UDim2.fromOffset(260, 120)
+    card.Position = UDim2.new(0.5, -130, 0, 14)
+    card.BackgroundColor3 = Theme.Current.bg
+    card.BorderSizePixel = 0
+    card.Parent = sg
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 10)
+    corner.Parent = card
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Theme.Current.accent
+    stroke.Thickness = 1.5
+    stroke.Parent = card
+
+    local thumb = Instance.new("ImageLabel")
+    thumb.Size = UDim2.fromOffset(64, 64)
+    thumb.Position = UDim2.fromOffset(12, 14)
+    thumb.BackgroundColor3 = Theme.Current.surface
+    thumb.Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(LP.UserId) .. "&w=150&h=150"
+    thumb.Parent = card
+
+    local thumbCorner = Instance.new("UICorner")
+    thumbCorner.CornerRadius = UDim.new(0, 8)
+    thumbCorner.Parent = thumb
+
+    local d = StatusLib and StatusLib.GetData and StatusLib.GetData() or {}
+    local info = Instance.new("TextLabel")
+    info.Size = UDim2.new(1, -92, 1, -20)
+    info.Position = UDim2.fromOffset(86, 10)
+    info.BackgroundTransparency = 1
+    info.TextColor3 = Theme.Current.text
+    info.Font = Enum.Font.GothamSemibold
+    info.TextSize = 11
+    info.TextXAlignment = Enum.TextXAlignment.Left
+    info.TextYAlignment = Enum.TextYAlignment.Top
+    info.TextWrapped = true
+    info.Text = string.format(
+        "%s\nLevel: %s | Race: %s\nBeli: %s\nFragments: %s\n%s",
+        LP.DisplayName,
+        tostring(d.Level or "-"),
+        tostring(d.Race or "-"),
+        tostring(d.Beli or "-"),
+        tostring(d.Fragments or "-"),
+        tostring(d.RaceTier or "Tier: 0")
+    )
+    info.Parent = card
+
+    showcaseOverlay = sg
+end)
+
+showSec:Button("Remove Items Picture", "Removes the items picture from the screen.", "Hide", function()
+    if showcaseOverlay and showcaseOverlay.Parent then
+        showcaseOverlay:Destroy()
+        showcaseOverlay = nil
+    end
+end)
+
+buildShopButtons(shopRight, "Buy - Fighting Styles", {
+    { "Black Leg", "Buys the Black Leg fighting style.", "Buy", { "BuyBlackLeg" } },
+    { "Electro", "Buys the Electro fighting style.", "Buy", { "BuyElectro" } },
+    { "Fishman Karate", "Buys the Fishman Karate fighting style.", "Buy", { "BuyFishmanKarate" } },
+    { "Dragon Claw", "Buys the Dragon Claw fighting style.", "Buy", { "BlackbeardReward", "DragonClaw", "2" } },
+    { "Superhuman", "Buys the Superhuman fighting style.", "Buy", { "BuySuperhuman" } },
+    { "Death Step", "Buys the Death Step fighting style.", "Buy", { "BuyDeathStep" } },
+    { "Sharkman Karate", "Buys the Sharkman Karate fighting style.", "Buy", { "BuySharkmanKarate" } },
+    { "Electric Claw", "Buys the Electric Claw fighting style.", "Buy", { "BuyElectricClaw" } },
+    { "Dragon Talon", "Buys the Dragon Talon fighting style.", "Buy", { "BuyDragonTalon" } },
+    { "Godhuman", "Buys the Godhuman fighting style.", "Buy", { "BuyGodhuman" } },
+    { "Sanguine Art", "Buys the Sanguine Art fighting style.", "Buy", { "BuySanguineArt" } }
+})
+
+buildShopButtons(shopRight, "Swords", {
+    { "Katana (1,000 Beli)", "Buys the Katana for 1,000 Beli.", "Buy", { "BuyItem", "Katana" } },
+    { "Cutlass (1,000 Beli)", "Buys the Cutlass for 1,000 Beli.", "Buy", { "BuyItem", "Cutlass" } },
+    { "Dual Katana (12,000 Beli)", "Buys the Dual Katana for 12,000 Beli.", "Buy", { "BuyItem", "Dual Katana" } },
+    { "Iron Mace (25,000)", "Buys the Iron Mace for 25,000 Beli.", "Buy", { "BuyItem", "Iron Mace" } },
+    { "Triple Katana (60,000)", "Buys the Triple Katana for 60,000 Beli.", "Buy", { "BuyItem", "Triple Katana" } },
+    { "Pipe (100,000)", "Buys the Pipe for 100,000 Beli.", "Buy", { "BuyItem", "Pipe" } },
+    { "Dual-Headed Blade (400,000)", "Buys the Dual-Headed Blade for 400,000 Beli.", "Buy", { "BuyItem", "Dual-Headed Blade" } },
+    { "Soul Cane (750,000)", "Buys the Soul Cane for 750,000 Beli.", "Buy", { "BuyItem", "Soul Cane" } },
+    { "Claim Soul Cane (Magma Drill Reward)", "Claims Soul Cane reward if unlocked.", "Claim", { "BuyItem", "Soul Cane" } },
+    { "Bisento (1,000,000)", "Buys the Bisento for 1,000,000 Beli.", "Buy", { "BuyItem", "Bisento" } }
 })
 
 local pvpLeft, pvpRight = Components.CreateColumns(TabObjects["Pvp"])
