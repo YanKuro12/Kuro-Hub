@@ -673,49 +673,174 @@ craftSec:Toggle("Auto Upgrade Weapon", "Upgrade equipped weapon at Blacksmith", 
 
 local raidLeft, raidRight = Components.CreateColumns(TabObjects["Raid"])
 
-local raidChips = { "Flame", "Ice", "Quake", "Light", "Dark", "Spider", "Rumble", "Magma", "Buddha", "Sand", "Phoenix", "Dough" }
-local raidMainSec = Handler.Section(raidLeft, "Raid Automation")
-raidMainSec:Dropdown("Select Raid Chip", "Choose raid microchip element", raidChips, _G.KuroRaid, "SelectedChip")
-raidMainSec:Toggle("Auto Buy Chip", "Purchase selected microchip automatically", _G.KuroRaid, "AutoBuyChip")
-raidMainSec:Toggle("Auto Start Raid", "Enter lab & start raid automatically", _G.KuroRaid, "AutoStart", function(s)
+local raidChips = {
+    "Flame", "Ice", "Quake", "Light", "Dark", "Spider",
+    "Rumble", "Magma", "Buddha", "Sand", "Phoenix", "Dough"
+}
+
+local raidMainSec = Handler.Section(raidLeft, "Raid Setup & Chip")
+raidMainSec:Dropdown("Select Raid Chip", "Choose raid microchip element.", raidChips, _G.KuroRaid, "SelectedChip")
+raidMainSec:Button("Buy Microchip Now", "Purchase selected raid microchip immediately.", "Buy", function()
+    invokeComm("RaidsNpc", "Select", _G.KuroRaid.SelectedChip)
+end)
+raidMainSec:Toggle("Auto Buy Chip", "Automatically purchase selected microchip.", _G.KuroRaid, "AutoBuyChip")
+raidMainSec:Toggle("Use Cheap Fruits for Chip", "Unstore < $1M fruits to exchange for microchips.", _G.KuroRaid, "AutoUnstoreChip", nil, true)
+raidMainSec:Button("Teleport to Raid Lab", "Tween directly to the Raid laboratory entrance.", "Go", function()
+    if _G.KuroScripts and _G.KuroScripts.TeleportToRaidLab then
+        _G.KuroScripts.TeleportToRaidLab()
+    end
+end)
+raidMainSec:Toggle("Auto Start Raid", "Enter capsule & start raid automatically.", _G.KuroRaid, "AutoStart", function(s)
     _G.KuroAutoRaid = s
     stopFlyIfOff(s)
 end)
-raidMainSec:Toggle("Auto Law Raid", "Buy microchip & defeat Order in Sea 2", _G.KuroRaid, "AutoLawRaid", stopFlyIfOff)
+raidMainSec:Toggle("Auto Loop Raid", "Continuously buy chip and repeat raids.", _G.KuroRaid, "AutoLoop")
 
-local raidCombatSec = Handler.Section(raidRight, "Raid Combat")
-raidCombatSec:Toggle("Auto Next Island", "Fly to next raid island automatically", _G.KuroRaid, "AutoNextIsland", stopFlyIfOff)
-raidCombatSec:Toggle("Raid Kill Aura", "Damage all enemies inside raid island", _G.KuroRaid, "KillAura", stopFlyIfOff)
-raidCombatSec:Toggle("Auto Awaken Fruit", "Purchase awakening upgrade after raid", _G.KuroRaid, "AutoAwaken")
+local lawRaidSec = Handler.Section(raidLeft, "Special Raids")
+lawRaidSec:Button("Buy Law Microchip (1,000 F)", "Purchase Order microchip for 1,000 Fragments.", "Buy", function()
+    invokeComm("BlackbeardReward", "Microchip", "2")
+end)
+lawRaidSec:Toggle("Auto Law Raid", "Buy microchip, start & defeat Order in Sea 2.", _G.KuroRaid, "AutoLawRaid", stopFlyIfOff)
+
+local raidCombatSec = Handler.Section(raidRight, "Raid Combat & Progression")
+raidCombatSec:Toggle("Auto Next Island", "Fly automatically across Raid Islands 1 to 5.", _G.KuroRaid, "AutoNextIsland", stopFlyIfOff)
+raidCombatSec:Toggle("Auto Clear Raid Mobs", "Hover above & attack enemies in active island.", _G.KuroRaid, "AutoClear", stopFlyIfOff)
+raidCombatSec:Toggle("Raid Kill Aura", "Damage all enemies inside current raid island.", _G.KuroRaid, "KillAura", stopFlyIfOff)
+raidCombatSec:Toggle("Bring Raid Mobs", "Magnetize raid enemies together for faster clear.", _G.KuroRaid, "BringMobs", nil, true)
+
+local raidAwakenSec = Handler.Section(raidRight, "Awakening & Safety")
+raidAwakenSec:Toggle("Auto Awaken Fruit", "Purchase awakening move after defeating raid boss.", _G.KuroRaid, "AutoAwaken")
+raidAwakenSec:Toggle("Auto Dodge Low HP", "Fly high above island when HP drops low.", _G.KuroRaid, "SafeDodge", nil, true)
+raidAwakenSec:Slider("Safe HP Threshold %", "Minimum HP % before retreating.", _G.KuroRaid, "SafeHP", 10, 80, 5)
 
 local dungeonLeft, dungeonRight = Components.CreateColumns(TabObjects["Dungeon"])
 
+local function getDungeonPlayers()
+    local list = {}
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LP then
+            table.insert(list, plr.Name)
+        end
+    end
+    return #list > 0 and list or { "None" }
+end
+
+local initialDungeonPlayers = getDungeonPlayers()
+_G.KuroDungeon.SelectedMember = initialDungeonPlayers[1]
+
+local partySec = Handler.Section(dungeonLeft, "Private Party & Team")
+partySec:Dropdown("Party Mode", "Choose private team, solo, or public queue.", { "Private Team", "Solo Only", "Public" }, _G.KuroDungeon, "PartyMode")
+local partyDrop = partySec:Dropdown("Select Teammate", "Pick player from current server for your party.", initialDungeonPlayers, _G.KuroDungeon, "SelectedMember", nil, true)
+partySec:Button("Refresh Players", "Update online player list for party.", "Refresh", function()
+    if partyDrop and partyDrop.Refresh then
+        partyDrop:Refresh(getDungeonPlayers())
+    end
+end)
+partySec:Button("Add / Remove Member", "Toggle selected player in your private team list.", "Toggle", function()
+    local target = _G.KuroDungeon.SelectedMember
+    if not target or target == "" or target == "None" then
+        return
+    end
+    local idx = table.find(_G.KuroDungeon.PartyMembers, target)
+    if idx then
+        table.remove(_G.KuroDungeon.PartyMembers, idx)
+    else
+        table.insert(_G.KuroDungeon.PartyMembers, target)
+    end
+end)
+partySec:Button("Clear Team List", "Remove all players from your private team list.", "Clear", function()
+    table.clear(_G.KuroDungeon.PartyMembers)
+end)
+partySec:Toggle("Auto Create & Invite Team", "Create private lobby and invite listed teammates.", _G.KuroDungeon, "AutoCreateParty")
+partySec:Toggle("Wait Until Team Joins", "Hold dungeon start until all teammates enter lobby.", _G.KuroDungeon, "WaitFullParty", nil, true)
+
 local dungeonMainSec = Handler.Section(dungeonLeft, "Dungeon Controls")
-dungeonMainSec:Dropdown("Dungeon Difficulty", "Select dungeon mode", { "Normal", "Hard", "Nightmare" }, _G.KuroDungeon, "Mode")
-dungeonMainSec:Toggle("Auto Join Dungeon", "Queue & enter dungeon automatically", _G.KuroDungeon, "AutoJoin", function(s)
+dungeonMainSec:Button("Teleport to Dungeon Lobby", "Tween directly to the Dungeon entrance.", "Go", function()
+    if _G.KuroScripts and _G.KuroScripts.TeleportToDungeon then
+        _G.KuroScripts.TeleportToDungeon()
+    end
+end)
+dungeonMainSec:Dropdown("Dungeon Difficulty", "Select target dungeon difficulty mode.", { "Normal", "Hard", "Nightmare" }, _G.KuroDungeon, "Mode")
+dungeonMainSec:Toggle("Auto Join Dungeon", "Create or join private dungeon lobby automatically.", _G.KuroDungeon, "AutoJoin", function(s)
     _G.KuroAutoDungeon = s
     stopFlyIfOff(s)
 end)
+dungeonMainSec:Toggle("Auto Start / Ready", "Confirm ready check inside dungeon lobby.", _G.KuroDungeon, "AutoStart")
+dungeonMainSec:Toggle("Auto Replay Dungeon", "Automatically start next run after completion.", _G.KuroDungeon, "AutoReplay")
 
-local dungeonClearSec = Handler.Section(dungeonRight, "Dungeon Combat")
-dungeonClearSec:Toggle("Auto Clear Dungeon", "Fly above & defeat all dungeon waves", _G.KuroDungeon, "AutoClear", stopFlyIfOff)
-dungeonClearSec:Toggle("Auto Collect Rewards", "Claim chests & drops upon completion", _G.KuroDungeon, "AutoReward")
+local buffPickSec = Handler.Section(dungeonRight, "Auto Buff Selector")
+buffPickSec:Dropdown("Buff Priority", "Preferred upgrade card category after each stage.", {
+    "Damage / Attack",
+    "Blox Fruit",
+    "Sword / Melee",
+    "Defense / HP",
+    "Cooldown Reduction",
+    "Crit / Speed"
+}, _G.KuroDungeon, "BuffPriority")
+buffPickSec:Toggle("Auto Pick Buff", "Automatically choose matching buff card each stage.", _G.KuroDungeon, "AutoPickBuff")
+buffPickSec:Toggle("Reroll If Buff Not Found", "Reroll stage cards when preferred buff is missing.", _G.KuroDungeon, "AutoRerollBuff", nil, true)
+
+local dungeonCombatSec = Handler.Section(dungeonRight, "Dungeon Combat")
+dungeonCombatSec:Toggle("Auto Clear Dungeon", "Fly above & defeat all dungeon waves.", _G.KuroDungeon, "AutoClear", stopFlyIfOff)
+dungeonCombatSec:Toggle("Dungeon Kill Aura", "Damage all enemies within dungeon arena.", _G.KuroDungeon, "KillAura", stopFlyIfOff)
+dungeonCombatSec:Toggle("Prioritize Dungeon Boss", "Target boss enemies first when spawned.", _G.KuroDungeon, "PrioritizeBoss", nil, true)
+
+local dungeonRewardSec = Handler.Section(dungeonRight, "Rewards & Safety")
+dungeonRewardSec:Toggle("Auto Collect Rewards", "Claim chests & drops upon completion.", _G.KuroDungeon, "AutoReward")
+dungeonRewardSec:Toggle("Auto Dodge Low HP", "Fly high & recover when HP drops low.", _G.KuroDungeon, "SafeDodge", nil, true)
+dungeonRewardSec:Slider("Safe HP Threshold %", "Minimum HP % before retreating.", _G.KuroDungeon, "SafeHP", 10, 80, 5)
+
 
 local seaLeft, seaRight = Components.CreateColumns(TabObjects["Sea Event"])
 
-local boatSec = Handler.Section(seaLeft, "Boat & Navigation")
-boatSec:Dropdown("Select Boat", "Boat model to spawn and drive", { "Guardian", "Pirate Grand Brigade", "Marine Grand Brigade", "Beast Hunter", "Miracle", "The Sentinel" }, _G.KuroSea, "SelectedBoat")
-boatSec:Toggle("Auto Sail Sea Danger", "Drive boat automatically into Danger Zone", _G.KuroSea, "AutoSail", stopFlyIfOff)
-boatSec:Toggle("Auto Avoid Sea Rocks", "Steer boat around obstacles", _G.KuroSea, "AvoidRocks", nil, true)
-boatSec:Slider("Boat Speed", "Custom boat sailing speed", _G.KuroSea, "BoatSpeed", 150, 450, 10)
+local boatList = {
+    "Beast Hunter",
+    "Guardian",
+    "Pirate Grand Brigade",
+    "Marine Grand Brigade",
+    "Miracle",
+    "The Sentinel",
+    "Lantern",
+    "Swan Boat"
+}
 
-local seaMobSec = Handler.Section(seaRight, "Sea Events & Bosses")
-seaMobSec:Toggle("Auto Terrorshark", "Hover & defeat spawned Terrorsharks", _G.KuroSea, "AutoTerrorshark", stopFlyIfOff)
-seaMobSec:Toggle("Auto Sea Beast", "Hover & attack spawned Sea Beasts", _G.KuroSea, "AutoSeaBeast", stopFlyIfOff)
-seaMobSec:Toggle("Auto Ghost / Pirate Ships", "Destroy enemy sea ships", _G.KuroSea, "AutoShipRaid", stopFlyIfOff)
-seaMobSec:Toggle("Auto Shark & Piranha", "Clear Sea Sharks & Electric Piranhas", _G.KuroSea, "AutoSharkHunter", stopFlyIfOff)
-seaMobSec:Toggle("Auto Haunted Shipwreck", "Loot chests at Haunted Shipwreck", _G.KuroSea, "AutoShipwreck", stopFlyIfOff)
-seaMobSec:Toggle("Auto Treasure Island", "Collect chests on Treasure Island", _G.KuroSea, "AutoTreasureIsland", stopFlyIfOff)
+local boatSec = Handler.Section(seaLeft, "Boat Management & Sailing")
+boatSec:Dropdown("Select Boat", "Boat model to spawn and drive.", boatList, _G.KuroSea, "SelectedBoat")
+boatSec:Button("Buy & Spawn Boat", "Purchase and spawn selected boat remotely.", "Spawn", function()
+    invokeComm("BuyBoat", _G.KuroSea.SelectedBoat)
+end)
+boatSec:Button("Teleport to My Boat", "Tween directly to your active boat seat.", "Go", function()
+    if _G.KuroScripts and _G.KuroScripts.TeleportToBoat then
+        _G.KuroScripts.TeleportToBoat()
+    end
+end)
+boatSec:Dropdown("Target Sea Danger", "Preferred sea danger zone depth.", {
+    "Danger 1-3",
+    "Danger 4-5",
+    "Danger 6 (Extreme)",
+    "Infinite Sail"
+}, _G.KuroSea, "DangerTarget")
+boatSec:Toggle("Auto Sail Sea Danger", "Drive boat automatically into target danger zone.", _G.KuroSea, "AutoSail", stopFlyIfOff)
+boatSec:Toggle("Auto Sit in Driver Seat", "Automatically sit back on boat after clearing events.", _G.KuroSea, "AutoSit", nil, true)
+boatSec:Slider("Boat Speed", "Custom boat sailing speed.", _G.KuroSea, "BoatSpeed", 150, 450, 10)
+
+local boatSafeSec = Handler.Section(seaLeft, "Navigation & Boat Safety")
+boatSafeSec:Toggle("Auto Avoid Sea Rocks", "Steer boat around rocks and sea obstacles.", _G.KuroSea, "AvoidRocks", nil, true)
+boatSafeSec:Toggle("Avoid Rough Sea & Lightning", "Dodge storm zones and lightning strikes.", _G.KuroSea, "AvoidHazards", nil, true)
+boatSafeSec:Toggle("Auto Repair Boat", "Use Wood Planks automatically when boat HP drops.", _G.KuroSea, "AutoRepairBoat")
+boatSafeSec:Toggle("Freeze Boat in Combat", "Anchor boat in place while fighting sea events.", _G.KuroSea, "FreezeBoatCombat", nil, true)
+
+local seaMobSec = Handler.Section(seaRight, "Sea Mobs & Bosses")
+seaMobSec:Toggle("Auto Terrorshark", "Hover & defeat spawned Terrorsharks.", _G.KuroSea, "AutoTerrorshark", stopFlyIfOff)
+seaMobSec:Toggle("Auto Sea Beast", "Hover & attack spawned Sea Beasts.", _G.KuroSea, "AutoSeaBeast", stopFlyIfOff)
+seaMobSec:Toggle("Auto Ghost / Pirate Ships", "Destroy enemy sea ship raids.", _G.KuroSea, "AutoShipRaid", stopFlyIfOff)
+seaMobSec:Toggle("Auto Shark & Piranha", "Clear Sea Sharks & Electric Piranhas.", _G.KuroSea, "AutoSharkHunter", stopFlyIfOff)
+seaMobSec:Toggle("Use Boat Cannons", "Fire boat cannons when targeting enemy ships.", _G.KuroSea, "UseBoatCannon", nil, true)
+
+local seaLootSec = Handler.Section(seaRight, "Treasures & Sea Drops")
+seaLootSec:Toggle("Auto Haunted Shipwreck", "Loot chests at Haunted Shipwreck.", _G.KuroSea, "AutoShipwreck", stopFlyIfOff)
+seaLootSec:Toggle("Auto Treasure Island", "Collect chests on Treasure Island.", _G.KuroSea, "AutoTreasureIsland", stopFlyIfOff)
+seaLootSec:Toggle("Auto Collect Sea Drops", "Gather floating drops & chests after sea fights.", _G.KuroSea, "AutoSeaDrops", stopFlyIfOff)
 
 local ieLeft, ieRight = Components.CreateColumns(TabObjects["Island Event"])
 
@@ -778,34 +903,129 @@ phSec:Toggle("Reset After Prehistoric", "Reset character after looting", _G.Kuro
 
 local raceLeft, raceRight = Components.CreateColumns(TabObjects["Race"])
 
-local raceV23Sec = Handler.Section(raceLeft, "Race V2 & V3")
-raceV23Sec:Toggle("Auto Race V2", "Collect 3 flowers & upgrade to V2", _G.KuroRace, "AutoV2", stopFlyIfOff)
-raceV23Sec:Toggle("Auto Race V3", "Complete Arowe's V3 race quest", _G.KuroRace, "AutoV3", stopFlyIfOff)
+local raceSwitchSec = Handler.Section(raceLeft, "Switch & Reroll Race")
+raceSwitchSec:Button("Ghoul Race", "Switch current race to Ghoul.", "Equip", function()
+    invokeComm("Ectoplasm", "Change", 4)
+end)
+raceSwitchSec:Button("Cyborg Race", "Switch current race to Cyborg.", "Equip", function()
+    invokeComm("CyborgTrainer", "Buy")
+end)
+raceSwitchSec:Button("Draco Race", "Switch current race to Draco.", "Equip", function()
+    invokeComm("DracoTrainer", "Buy")
+end)
+raceSwitchSec:Button("Reroll Race (3,000 F)", "Spend 3,000 Fragments for a random race.", "Reroll", function()
+    invokeComm("BlackbeardReward", "Reroll", "2")
+end)
+raceSwitchSec:Dropdown("Target Reroll Race", "Desired race for auto reroll.", { "Human", "Shark", "Angel", "Rabbit" }, _G.KuroRace, "TargetRace")
+raceSwitchSec:Toggle("Auto Reroll Target Race", "Keep rerolling until target race is obtained.", _G.KuroRace, "AutoReroll")
 
-local raceV4Sec = Handler.Section(raceRight, "Race V4 & Temple of Time")
-raceV4Sec:Button("Teleport Temple of Time", "Tween to Great Tree Temple door", "Go", function()
+local raceV23Sec = Handler.Section(raceLeft, "Race V2 & V3 Progression")
+raceV23Sec:Toggle("Auto Race V2", "Collect 3 flowers & upgrade to V2.", _G.KuroRace, "AutoV2", stopFlyIfOff)
+raceV23Sec:Toggle("Auto Race V3", "Complete Arowe's V3 race quest.", _G.KuroRace, "AutoV3", stopFlyIfOff)
+
+local templeSec = Handler.Section(raceRight, "Temple of Time & Lever")
+templeSec:Button("Teleport Temple of Time", "Tween to Great Tree Temple entrance.", "Go", function()
     if _G.KuroScripts and _G.KuroScripts.TweenTo then
         _G.KuroScripts.TweenTo(CFrame.new(28286, 14896, 102), _G.KuroTweenSpeed)
     end
 end)
-raceV4Sec:Toggle("Auto Pull Lever", "Tween & pull Temple of Time lever", _G.KuroRace, "AutoPullLever", stopFlyIfOff)
-raceV4Sec:Toggle("Auto Complete Trial", "Finish your active Race V4 trial", _G.KuroRace, "AutoTrial", stopFlyIfOff)
-raceV4Sec:Toggle("Auto Train Awakening", "Activate V4 & farm awakening bar", _G.KuroRace, "AutoTrainV4", stopFlyIfOff)
-raceV4Sec:Toggle("Auto Buy Ancient Gear", "Upgrade V4 gear at Ancient One", _G.KuroRace, "AutoBuyGear")
+templeSec:Button("Teleport Ancient One", "Tween directly to V4 gear upgrade NPC.", "Go", function()
+    if _G.KuroScripts and _G.KuroScripts.TweenTo then
+        _G.KuroScripts.TweenTo(CFrame.new(28981, 14888, -120), _G.KuroTweenSpeed)
+    end
+end)
+templeSec:Button("Teleport Trial Door", "Tween to your active race trial door.", "Go", function()
+    if _G.KuroScripts and _G.KuroScripts.TeleportToTrialDoor then
+        _G.KuroScripts.TeleportToTrialDoor()
+    end
+end)
+templeSec:Toggle("Auto Pull Lever", "Find Mirage, resonate moon & pull Temple lever.", _G.KuroRace, "AutoPullLever", stopFlyIfOff)
+
+local raceV4Sec = Handler.Section(raceRight, "Race V4 & Awakening")
+raceV4Sec:Toggle("Auto Complete Trial", "Automatically finish your active Race V4 trial.", _G.KuroRace, "AutoTrial", stopFlyIfOff)
+raceV4Sec:Toggle("Auto Kill Trial Players", "Eliminate opponents after trial finishes.", _G.KuroRace, "AutoTrialKill", stopFlyIfOff)
+raceV4Sec:Toggle("Auto Train Awakening", "Activate V4 & farm awakening bar.", _G.KuroRace, "AutoTrainV4", stopFlyIfOff)
+raceV4Sec:Toggle("Auto Buy Ancient Gear", "Purchase V4 gear upgrades at Ancient One.", _G.KuroRace, "AutoBuyGear")
+raceV4Sec:Toggle("Auto Activate Race V3", "Trigger Race V3 ability automatically.", _G, "KuroAutoRaceV3", nil, true)
+raceV4Sec:Toggle("Auto Activate Race V4", "Trigger Awakening transformation automatically.", _G, "KuroAutoRaceV4", nil, true)
 
 local fruitLeft, fruitRight = Components.CreateColumns(TabObjects["Fruit"])
 
-local fruitAutoSec = Handler.Section(fruitLeft, "Fruit Automation")
-fruitAutoSec:Toggle("Auto Random Fruit", "Roll Blox Fruit Gacha every 2 hours", _G.KuroFruit, "AutoRandom")
-fruitAutoSec:Toggle("Auto Store Fruit", "Store any fruit in Backpack to inventory", _G.KuroFruit, "AutoStore")
-fruitAutoSec:Toggle("Auto Collect Dropped Fruits", "Fly to spawned fruits in world", _G.KuroFruit, "AutoCollect", stopFlyIfOff)
-fruitAutoSec:Toggle("Auto Bring Fruit", "Pull spawned fruits to your character", _G.KuroFruit, "AutoBring")
+local fruitAutoSec = Handler.Section(fruitLeft, "Gacha & Storage")
+fruitAutoSec:Button("Roll Random Fruit", "Buy a random fruit from Blox Fruit Gacha.", "Roll", function()
+    invokeComm("Cousin", "Buy")
+end)
+fruitAutoSec:Toggle("Auto Random Fruit", "Roll Blox Fruit Gacha automatically every 2 hours.", _G.KuroFruit, "AutoRandom")
+fruitAutoSec:Button("Store All Backpack Fruits", "Store every fruit currently in your backpack.", "Store", function()
+    local containers = { LP:FindFirstChild("Backpack"), LP.Character }
+    for _, box in ipairs(containers) do
+        if box then
+            for _, item in ipairs(box:GetChildren()) do
+                if item:IsA("Tool") and string.find(item.Name, "Fruit", 1, true) then
+                    local original = item:GetAttribute("OriginalName") or item.Name
+                    invokeComm("StoreFruit", original, item)
+                end
+            end
+        end
+    end
+end)
+fruitAutoSec:Toggle("Auto Store Fruit", "Automatically store any fruit in backpack.", _G.KuroFruit, "AutoStore")
+fruitAutoSec:Toggle("Auto Eat Target Fruit", "Automatically eat selected sniper fruit when obtained.", _G.KuroFruit, "AutoEat")
+fruitAutoSec:Toggle("Auto Drop Unstored Fruits", "Drop duplicate fruits if inventory storage is full.", _G.KuroFruit, "AutoDrop")
 
-local sniperFruits = { "Kitsune-Kitsune", "Dragon-Dragon", "Yeti-Yeti", "Gas-Gas", "Leopard-Leopard", "Spirit-Spirit", "Control-Control", "Venom-Venom", "Shadow-Shadow", "Dough-Dough", "T-Rex-T-Rex", "Mammoth-Mammoth", "Buddha-Buddha", "Portal-Portal" }
-local fruitSniperSec = Handler.Section(fruitRight, "Fruit Sniper")
-fruitSniperSec:Dropdown("Target Fruit", "Select fruit to snipe from stock", sniperFruits, _G.KuroFruit, "SniperTarget")
-fruitSniperSec:Toggle("Auto Buy Sniper Fruit", "Buy target fruit if in Dealer stock", _G.KuroFruit, "AutoBuySniper")
-fruitSniperSec:Toggle("Auto Hop For Fruit", "Hop servers until fruit spawns or stocks", _G.KuroFruit, "HopFruit")
+local fruitWorldSec = Handler.Section(fruitLeft, "World Fruit & ESP")
+fruitWorldSec:Button("Teleport to Spawned Fruit", "Tween directly to the nearest dropped fruit.", "Go", function()
+    local hrp = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp or not _G.KuroScripts or not _G.KuroScripts.TweenTo then
+        return
+    end
+    for _, obj in ipairs(Workspace:GetChildren()) do
+        if string.find(obj.Name, "Fruit", 1, true) then
+            local handle = obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart")
+            if handle then
+                _G.KuroScripts.TweenTo(handle.CFrame)
+                break
+            end
+        end
+    end
+end)
+fruitWorldSec:Toggle("Auto Collect Dropped Fruits", "Fly automatically to spawned fruits in world.", _G.KuroFruit, "AutoCollect", stopFlyIfOff)
+fruitWorldSec:Toggle("Auto Bring Fruit", "Pull spawned fruits directly to your character.", _G.KuroFruit, "AutoBring")
+fruitWorldSec:Toggle("Fruit ESP", "Highlight spawned fruits across the map.", _G.KuroFruit, "FruitESP", nil, true)
+fruitWorldSec:Toggle("Auto Hop For Spawned Fruit", "Hop servers when no spawned fruit is detected.", _G.KuroFruit, "HopSpawnedFruit")
+
+local sniperFruits = {
+    "Dragon-Dragon", "Kitsune-Kitsune", "Yeti-Yeti", "Gas-Gas",
+    "Leopard-Leopard", "Spirit-Spirit", "Control-Control", "Venom-Venom",
+    "Shadow-Shadow", "Dough-Dough", "T-Rex-T-Rex", "Mammoth-Mammoth",
+    "Gravity-Gravity", "Blizzard-Blizzard", "Pain-Pain", "Rumble-Rumble",
+    "Portal-Portal", "Phoenix-Phoenix", "Sound-Sound", "Spider-Spider",
+    "Love-Love", "Buddha-Buddha", "Quake-Quake", "Magma-Magma",
+    "Ghost-Ghost", "Barrier-Barrier", "Rubber-Rubber", "Light-Light",
+    "Diamond-Diamond", "Dark-Dark", "Sand-Sand", "Ice-Ice",
+    "Falcon-Falcon", "Flame-Flame", "Spike-Spike", "Smoke-Smoke",
+    "Bomb-Bomb", "Spring-Spring", "Blade-Blade", "Spin-Spin", "Rocket-Rocket"
+}
+
+local fruitSniperSec = Handler.Section(fruitRight, "Dealer & Fruit Sniper")
+fruitSniperSec:Button("Open Blox Fruit Dealer", "Open the Blox Fruit Dealer stock menu remotely.", "Open", function()
+    invokeComm("GetFruits")
+    local mainGui = LP.PlayerGui:FindFirstChild("Main")
+    local fruitShop = mainGui and mainGui:FindFirstChild("FruitShop")
+    if fruitShop then
+        fruitShop.Visible = true
+    end
+end)
+fruitSniperSec:Dropdown("Target Fruit", "Select fruit to snipe or auto-eat.", sniperFruits, _G.KuroFruit, "SniperTarget")
+fruitSniperSec:Button("Buy Target Fruit Now", "Purchase selected target fruit if currently in stock.", "Buy", function()
+    invokeComm("PurchaseRawFruit", _G.KuroFruit.SniperTarget, false)
+end)
+fruitSniperSec:Toggle("Auto Buy Sniper Fruit", "Automatically buy target fruit when in stock.", _G.KuroFruit, "AutoBuySniper")
+fruitSniperSec:Toggle("Include Mirage Dealer Stock", "Check Mirage Island advanced stock for sniper.", _G.KuroFruit, "CheckMirageStock", nil, true)
+fruitSniperSec:Toggle("Auto Hop For Sniper Stock", "Hop servers until target fruit appears in stock.", _G.KuroFruit, "HopStock")
+
+local fruitRaidSec = Handler.Section(fruitRight, "Raid & Trade Utility")
+fruitRaidSec:Toggle("Auto Unstore Cheap Fruit (< $1M)", "Unstore low-value fruits automatically for Raid Chips.", _G.KuroFruit, "AutoUnstoreRaid")
 
 local tpLeft, tpRight = Components.CreateColumns(TabObjects["Teleport"])
 
@@ -903,12 +1123,6 @@ buildShopButtons(shopLeft, "Abilities", {
     { "Buso (25,000)", "Buys Buso (Armament) Haki for 25,000 Beli.", "Buy", { "BuyHaki", "Buso" } },
     { "Soru (100,000)", "Buys the Soru ability for 100,000 Beli.", "Buy", { "BuyHaki", "Soru" } },
     { "Observation Haki (750,000)", "Buys Observation Haki for 750,000 Beli.", "Buy", { "KenTalk", "Buy" } }
-})
-
-buildShopButtons(shopLeft, "Races", {
-    { "Ghoul Race", "Changes your race to Ghoul.", "Equip", { "Ectoplasm", "Change", 4 } },
-    { "Cyborg Race", "Changes your race to Cyborg.", "Equip", { "CyborgTrainer", "Buy" } },
-    { "Draco Race", "Changes your race to Draco.", "Equip", { "DracoTrainer", "Buy" } }
 })
 
 buildShopButtons(shopLeft, "Epic", {
@@ -1158,6 +1372,11 @@ themeGridLayout.FillDirectionMaxCells = 2
 themeGridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 themeGridLayout.Parent = themeGrid
 
+local activeEventKey, activeEventData = Theme.GetActiveEvent()
+if activeEventKey and activeEventData then
+    Theme.List[activeEventData.theme.name] = activeEventData.theme
+end
+
 local themeNames = {}
 for themeName in pairs(Theme.List) do
     table.insert(themeNames, themeName)
@@ -1166,7 +1385,15 @@ table.sort(themeNames)
 
 for _, themeName in ipairs(themeNames) do
     Components.CreateThemeCard(themeGrid, Theme, themeName, Theme.Current.name, function(selectedName)
-        Theme.Apply(selectedName)
+        if activeEventData and selectedName == activeEventData.theme.name then
+            Theme.ApplyEvent(activeEventKey)
+            if KuroWindow and KuroWindow.Main then
+                Theme.AttachEventEffect(KuroWindow.Main, activeEventKey)
+            end
+        else
+            Theme.Apply(selectedName)
+            Theme.ClearEventEffects()
+        end
     end)
 end
 
