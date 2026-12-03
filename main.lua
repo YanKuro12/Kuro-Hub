@@ -121,31 +121,58 @@ _G.KuroItems = {
 _G.KuroRaid = {
     SelectedChip = "Flame",
     AutoBuyChip = false,
+    AutoUnstoreChip = false,
     AutoStart = false,
+    AutoLoop = false,
     AutoLawRaid = false,
     AutoNextIsland = false,
+    AutoClear = false,
     KillAura = false,
-    AutoAwaken = false
+    BringMobs = true,
+    AutoAwaken = false,
+    SafeDodge = false,
+    SafeHP = 30
 }
 
 _G.KuroDungeon = {
     Mode = "Normal",
+    PartyMode = "Private Team",
+    SelectedMember = "",
+    PartyMembers = {},
+    AutoCreateParty = false,
+    WaitFullParty = true,
     AutoJoin = false,
+    AutoStart = false,
+    AutoReplay = false,
     AutoClear = false,
-    AutoReward = false
+    KillAura = false,
+    PrioritizeBoss = true,
+    BuffPriority = "Damage / Attack",
+    AutoPickBuff = false,
+    AutoRerollBuff = false,
+    AutoReward = false,
+    SafeDodge = false,
+    SafeHP = 30
 }
 
 _G.KuroSea = {
-    SelectedBoat = "Guardian",
+    SelectedBoat = "Beast Hunter",
+    DangerTarget = "Danger 1-5",
     AutoSail = false,
+    AutoSit = true,
     AvoidRocks = true,
+    AvoidHazards = true,
+    AutoRepairBoat = false,
+    FreezeBoatCombat = true,
     BoatSpeed = 250,
     AutoTerrorshark = false,
     AutoSeaBeast = false,
     AutoShipRaid = false,
     AutoSharkHunter = false,
+    UseBoatCannon = false,
     AutoShipwreck = false,
-    AutoTreasureIsland = false
+    AutoTreasureIsland = false,
+    AutoSeaDrops = false
 }
 
 _G.KuroPH = {
@@ -183,10 +210,13 @@ _G.KuroEvents = {
 }
 
 _G.KuroRace = {
+    TargetRace = "Shark",
+    AutoReroll = false,
     AutoV2 = false,
     AutoV3 = false,
     AutoPullLever = false,
     AutoTrial = false,
+    AutoTrialKill = false,
     AutoTrainV4 = false,
     AutoBuyGear = false
 }
@@ -194,11 +224,17 @@ _G.KuroRace = {
 _G.KuroFruit = {
     AutoRandom = false,
     AutoStore = false,
+    AutoEat = false,
+    AutoDrop = false,
     AutoCollect = false,
     AutoBring = false,
+    FruitESP = false,
+    HopSpawnedFruit = false,
     SniperTarget = "Kitsune-Kitsune",
     AutoBuySniper = false,
-    HopFruit = false
+    CheckMirageStock = true,
+    HopStock = false,
+    AutoUnstoreRaid = false
 }
 
 _G.KuroPvp = {
