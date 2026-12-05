@@ -55,12 +55,16 @@ local function createDynamicLoader()
     pctText.TextXAlignment = Enum.TextXAlignment.Right
     pctText.Parent = pill
 
-    local barBg = Instance.new("Frame")
-    barBg.Size = UDim2.new(1, 0, 0, 3)
-    barBg.Position = UDim2.new(0, 0, 1, -3)
+        local barBg = Instance.new("Frame")
+    barBg.Size = UDim2.new(1, -32, 0, 3)
+    barBg.Position = UDim2.new(0, 16, 1, -6)
     barBg.BackgroundColor3 = Color3.fromRGB(25, 28, 38)
     barBg.BorderSizePixel = 0
     barBg.Parent = pill
+
+    local barBgCorner = Instance.new("UICorner")
+    barBgCorner.CornerRadius = UDim.new(1, 0)
+    barBgCorner.Parent = barBg
 
     local barFill = Instance.new("Frame")
     barFill.Size = UDim2.fromScale(0, 1)
@@ -68,13 +72,18 @@ local function createDynamicLoader()
     barFill.BorderSizePixel = 0
     barFill.Parent = barBg
 
+    local barFillCorner = Instance.new("UICorner")
+    barFillCorner.CornerRadius = UDim.new(1, 0)
+    barFillCorner.Parent = barFill
+
     local function setProgress(pct, msg)
-        pctText.Text = tostring(pct) .. "%"
+        local safePct = math.floor(math.clamp(tonumber(pct) or 0, 0, 100))
+        pctText.Text = tostring(safePct) .. "%"
         if msg then
             infoText.Text = msg
         end
         TweenService:Create(barFill, TweenInfo.new(0.22, Enum.EasingStyle.Quint), {
-            Size = UDim2.fromScale(math.clamp(pct / 100, 0, 1), 1)
+            Size = UDim2.fromScale(safePct / 100, 1)
         }):Play()
     end
 
