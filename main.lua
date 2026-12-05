@@ -821,12 +821,26 @@ normalBossSec:Toggle("Auto Farm Selected Boss", "Hover above & defeat chosen bos
 normalBossSec:Toggle("Auto Farm All Normal Bosses", "Defeat every regular boss in server", _G.KuroFarm, "AutoAllNormalBoss", stopFlyIfOff)
 normalBossSec:Toggle("Hop Server If No Boss", "Server hop when target boss is absent", _G.KuroFarm, "HopNoNormalBoss")
 
+_G.KuroSelectWeapon = "Melee"
+_G.KuroUseFruitM1 = true
+_G.KuroUseSkills = false
+_G.KuroDistX = 0
+_G.KuroDistY = 18
+_G.KuroDistZ = 0
+_G.KuroFarmHeight = 18
+_G.KuroAutoBuso = true
+_G.KuroAutoKen = false
+_G.KuroAutoRaceV3 = false
+_G.KuroAutoRaceV4 = false
+_G.KuroBringMob = true
+_G.KuroTweenSpeed = 300
+_G.KuroHold = { Z = 0, X = 0, C = 0, V = 0 }
+
 local fSetLeft, fSetRight = Components.CreateColumns(TabObjects["Farm Settings"])
 
 local combatSec = Handler.Section(fSetLeft, "Weapon & Attack")
-combatSec:Dropdown("Select Weapon", "Active combat category", { "Melee", "Sword", "Blox Fruit", "Gun" }, _G, "KuroSelectWeapon")
-combatSec:Toggle("Auto Equip", "Automatically equip chosen weapon", _G, "KuroAutoEquip", nil, true)
-combatSec:Toggle("Auto Basic Attack", "Fast M1 melee/sword attack", _G, "KuroBasicAttack", nil, true)
+combatSec:Dropdown("Select Weapon", "Auto equip & M1 attack with chosen weapon", { "Melee", "Sword", "Blox Fruit", "Gun" }, _G, "KuroSelectWeapon")
+combatSec:Toggle("Use M1 Fruits", "Enable M1 basic attacks when Blox Fruit is selected", _G, "KuroUseFruitM1", nil, true)
 combatSec:Toggle("Use Skills", "Cast Z/X/C/V skills during farm", _G, "KuroUseSkills", nil, true)
 
 local distSec = Handler.Section(fSetLeft, "Hover Position Offset")
@@ -866,9 +880,16 @@ awkGlobalSec:Toggle("Instant Kill Low HP (Risk)", "Eliminate low-HP bosses immed
     _G.KuroInstantKill = s
 end)
 
+_G.KuroBoss.PotWeapons = { "Melee", "Sword", "Blox Fruit", "Gun" }
+
 local tyrantSec = Handler.Section(bossLeft, "Tyrant of the Skies")
 tyrantSec:Toggle("Auto Farm Tyrant", "Defeat Tyrant of the Skies in Tiki", _G.KuroBoss, "AutoTyrant", stopFlyIfOff)
 tyrantSec:Toggle("Auto Summon Tyrant", "Break eagle statues & trigger Tyrant ritual", _G.KuroBoss, "SummonTyrant")
+tyrantSec:Dropdown("Pot Breaker Weapons", "Rotate selected weapons & cast skills on pots", { "Melee", "Sword", "Blox Fruit", "Gun" }, _G.KuroBoss, "PotWeapons", nil, true)
+
+local reaperSec = Handler.Section(bossRight, "Soul Reaper (Sea 3)")
+reaperSec:Toggle("Auto Farm Soul Reaper", "Defeat Soul Reaper at Haunted Castle", _G.KuroBoss, "AutoSoulReaper", stopFlyIfOff)
+reaperSec:Toggle("Auto Summon Soul Reaper", "Roll Death King for Hallow Essence & summon", _G.KuroBoss, "SummonSoulReaper")
 
 local indraSec = Handler.Section(bossLeft, "rip_indra True Form")
 indraSec:Toggle("Auto Farm rip_indra", "Defeat rip_indra True Form at Castle", _G.KuroBoss, "AutoIndra", stopFlyIfOff)
