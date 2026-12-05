@@ -41,6 +41,9 @@ if BossData and BossData.GetList then
 end
 
 _G.KuroQuest = QuestData
+_G.KuroMaterial = MaterialData
+_G.KuroNpc = NpcData
+_G.KuroBossData = BossData
 _G.KuroWebhook = ""
 _G.KuroWebhookConfig = {
     RandomFruit = true,
