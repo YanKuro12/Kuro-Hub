@@ -1,9 +1,99 @@
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+
+local function createDynamicLoader()
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "KuroDynamicLoader"
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    pcall(function()
+        gui.Parent = (gethui and gethui()) or game:GetService("CoreGui")
+    end)
+    if not gui.Parent and Players.LocalPlayer then
+        gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+    end
+
+    local pill = Instance.new("Frame")
+    pill.AnchorPoint = Vector2.new(0.5, 0)
+    pill.Position = UDim2.new(0.5, 0, 0, 8)
+    pill.Size = UDim2.fromOffset(235, 38)
+    pill.BackgroundColor3 = Color3.fromRGB(9, 10, 14)
+    pill.BorderSizePixel = 0
+    pill.ClipsDescendants = true
+    pill.Parent = gui
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 19)
+    corner.Parent = pill
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(56, 189, 248)
+    stroke.Thickness = 1.2
+    stroke.Parent = pill
+
+    local infoText = Instance.new("TextLabel")
+    infoText.Size = UDim2.new(1, -64, 1, -4)
+    infoText.Position = UDim2.fromOffset(14, 0)
+    infoText.BackgroundTransparency = 1
+    infoText.Text = "Menjalankan script..."
+    infoText.TextColor3 = Color3.fromRGB(240, 242, 248)
+    infoText.Font = Enum.Font.GothamSemibold
+    infoText.TextSize = 11
+    infoText.TextXAlignment = Enum.TextXAlignment.Left
+    infoText.TextTruncate = Enum.TextTruncate.AtEnd
+    infoText.Parent = pill
+
+    local pctText = Instance.new("TextLabel")
+    pctText.Size = UDim2.fromOffset(44, 34)
+    pctText.Position = UDim2.new(1, -52, 0, 0)
+    pctText.BackgroundTransparency = 1
+    pctText.Text = "0%"
+    pctText.TextColor3 = Color3.fromRGB(56, 189, 248)
+    pctText.Font = Enum.Font.GothamBold
+    pctText.TextSize = 11
+    pctText.TextXAlignment = Enum.TextXAlignment.Right
+    pctText.Parent = pill
+
+    local barBg = Instance.new("Frame")
+    barBg.Size = UDim2.new(1, 0, 0, 3)
+    barBg.Position = UDim2.new(0, 0, 1, -3)
+    barBg.BackgroundColor3 = Color3.fromRGB(25, 28, 38)
+    barBg.BorderSizePixel = 0
+    barBg.Parent = pill
+
+    local barFill = Instance.new("Frame")
+    barFill.Size = UDim2.fromScale(0, 1)
+    barFill.BackgroundColor3 = Color3.fromRGB(56, 189, 248)
+    barFill.BorderSizePixel = 0
+    barFill.Parent = barBg
+
+    local function setProgress(pct, msg)
+        pctText.Text = tostring(pct) .. "%"
+        if msg then
+            infoText.Text = msg
+        end
+        TweenService:Create(barFill, TweenInfo.new(0.22, Enum.EasingStyle.Quint), {
+            Size = UDim2.fromScale(math.clamp(pct / 100, 0, 1), 1)
+        }):Play()
+    end
+
+    return setProgress, function()
+        if gui and gui.Parent then
+            gui:Destroy()
+        end
+    end
+end
+
+local setProgress, destroyLoader = createDynamicLoader()
+setProgress(15, "Mengunduh Library...")
+
 local LibraryURL = "https://raw.githubusercontent.com/YanKuro12/Library/main/main.lua"
 local ScriptsURL = "https://raw.githubusercontent.com/YanKuro12/Kuro-Hub/main/script.lua"
 
 local KuroLib = loadstring(game:HttpGet(LibraryURL))()
+setProgress(45, "Memuat data & konfigurasi...")
 
-local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -21,18 +111,23 @@ local QuestData = KuroLib.Quest
 local MaterialData = KuroLib.Material
 local NpcData = KuroLib.Npc
 local BossData = KuroLib.Boss
+local RecipesData = KuroLib.Recipes
 local SaveSystem = KuroLib.SaveSystem
 local Handler = KuroLib.Handler
 
 local SeaMap = {
     [2753915549] = 1,
     [4442272183] = 2,
-    [7449423635] = 3
+    [7449423635] = 3,
+    [85211729168715] = 3
 }
 local CurrentSea = SeaMap[game.PlaceId] or 1
 
 local matList = MaterialData and MaterialData.GetList() or { "Leather" }
 local npcList = NpcData and NpcData.GetList(CurrentSea) or { "Blox Fruit Dealer" }
+local craftList = RecipesData and RecipesData.GetList("Craft") or { "Monster Magnet" }
+local upgradeList = RecipesData and RecipesData.GetList("Upgrade") or { "Cursed Dual Katana" }
+
 local bossList = { "All" }
 if BossData and BossData.GetList then
     for _, bName in ipairs(BossData.GetList(CurrentSea)) do
@@ -44,6 +139,7 @@ _G.KuroQuest = QuestData
 _G.KuroMaterial = MaterialData
 _G.KuroNpc = NpcData
 _G.KuroBossData = BossData
+_G.KuroRecipes = RecipesData
 _G.KuroWebhook = ""
 _G.KuroWebhookConfig = {
     RandomFruit = true,
@@ -63,16 +159,30 @@ _G.KuroFarm = {
     AutoMastery = false,
     MasteryHealth = 25,
     StatTarget = "Melee",
-    AutoStats = false
+    AutoStats = false,
+    AutoChest = false,
+    StopRareItem = true,
+    AutoBones = false,
+    AutoEctoplasm = false,
+    AutoFishing = false,
+    SelectedNormalBoss = "All",
+    AutoNormalBoss = false,
+    AutoAllNormalBoss = false,
+    HopNoNormalBoss = false
 }
 
 _G.KuroBoss = {
-    SelectedBoss = "All",
-    AutoSelected = false,
-    AutoAll = false,
-    HopNoBoss = false,
+    AutoAllAwakened = false,
     InstantKill = false,
-    AutoAwakened = false
+    AutoTyrant = false,
+    SummonTyrant = false,
+    AutoIndra = false,
+    SummonIndra = false,
+    AutoDoughKing = false,
+    AutoCakePrince = false,
+    SummonCakeBoss = false,
+    AutoDarkbeard = false,
+    SummonDarkbeard = false
 }
 
 _G.KuroPriority = {
@@ -83,11 +193,7 @@ _G.KuroPriority = {
 }
 
 _G.KuroMisc = {
-    AutoChest = false,
-    StopRareItem = true,
-    AutoBones = false,
     AutoSurprise = false,
-    AutoEctoplasm = false,
     AutoFactory = false,
     AutoPirateRaid = false,
     AutoElite = false,
@@ -102,12 +208,18 @@ _G.KuroQuests = {
     AutoSecondSea = false,
     AutoThirdSea = false,
     AutoGodhuman = false,
+    AutoSanguine = false,
     AutoYama = false,
     AutoTushita = false,
     AutoCDK = false,
     AutoSoulGuitar = false,
     AutoRainbowHaki = false,
-    AutoDojoBelt = false
+    AutoDojoBelt = false,
+    AutoInstinctV2 = false,
+    AutoTTK = false,
+    AutoDarkBladeV3 = false,
+    AutoSharkAnchor = false,
+    AutoDragonWeapons = false
 }
 
 _G.KuroItems = {
@@ -116,8 +228,9 @@ _G.KuroItems = {
     AutoDarkCoat = false,
     AutoPaleScarf = false,
     AutoValkyrie = false,
-    CraftMonsterMagnet = false,
-    CraftVolcanicMagnet = false,
+    SelectedCraft = craftList[1],
+    AutoCraft = false,
+    SelectedUpgrade = upgradeList[1],
     AutoUpgrade = false
 }
 
@@ -159,23 +272,29 @@ _G.KuroDungeon = {
 }
 
 _G.KuroSea = {
+    AutoSeaEvent = false,
     SelectedBoat = "Beast Hunter",
     DangerTarget = "Danger 1-5",
-    AutoSail = false,
     AutoSit = true,
     AvoidRocks = true,
     AvoidHazards = true,
     AutoRepairBoat = false,
     FreezeBoatCombat = true,
     BoatSpeed = 250,
-    AutoTerrorshark = false,
-    AutoSeaBeast = false,
-    AutoShipRaid = false,
-    AutoSharkHunter = false,
-    UseBoatCannon = false,
+    UseBoatCannon = true,
     AutoShipwreck = false,
     AutoTreasureIsland = false,
-    AutoSeaDrops = false
+    AutoSeaDrops = true,
+    SelectedMember = "",
+    PartyMembers = {},
+    WaitFullParty = false,
+    Monsters = {
+        Terrorshark = true,
+        SeaBeast = true,
+        ShipRaid = false,
+        Shark = false,
+        Leviathan = false
+    }
 }
 
 _G.KuroPH = {
@@ -217,6 +336,9 @@ _G.KuroRace = {
     AutoReroll = false,
     AutoV2 = false,
     AutoV3 = false,
+    SelectedMember = "",
+    PartyMembers = {},
+    AutoSyncV3 = false,
     AutoPullLever = false,
     AutoTrial = false,
     AutoTrialKill = false,
@@ -280,16 +402,21 @@ local function hasActiveFlight()
         _G.KuroRace, _G.KuroFruit, _G.KuroPvp
 
     return f.AutoLevel or f.AutoNearest or f.AutoMastery or f.AutoMaterial
-        or b.AutoSelected or b.AutoAll or b.AutoAwakened
-        or m.AutoChest or m.AutoBones or m.AutoEctoplasm or m.AutoFactory or m.AutoPirateRaid or m.AutoElite or m.AutoKenFarm
-        or q.AutoSaber or q.AutoPole or q.AutoBartilo or q.AutoColosseum or q.AutoSecondSea or q.AutoThirdSea or q.AutoGodhuman or q.AutoYama or q.AutoTushita or q.AutoCDK or q.AutoSoulGuitar or q.AutoRainbowHaki or q.AutoDojoBelt
-        or i.AutoDarkCoat or i.AutoPaleScarf or i.AutoValkyrie
-        or r.AutoStart or r.AutoLawRaid or r.AutoNextIsland or r.KillAura
-        or d.AutoJoin or d.AutoClear
-        or s.AutoSail or s.AutoTerrorshark or s.AutoSeaBeast or s.AutoShipRaid or s.AutoSharkHunter or s.AutoShipwreck or s.AutoTreasureIsland
-        or _G.KuroAutoIslandEvent or e.FindKitsune or e.CollectEmber or e.TradeEmber or e.KitsuneStatue or e.FindMirage or e.MirageHighest or e.CollectBlueGear or e.FindGate or e.KillLeviathan or e.ShootHeart or e.IgniteTorches
+        or f.AutoChest or f.AutoBones or f.AutoEctoplasm or f.AutoFishing
+        or f.AutoNormalBoss or f.AutoAllNormalBoss
+        or b.AutoAllAwakened or b.AutoTyrant or b.AutoIndra or b.AutoDoughKing or b.AutoCakePrince or b.AutoDarkbeard
+        or m.AutoFactory or m.AutoPirateRaid or m.AutoElite or m.AutoKenFarm
+        or q.AutoSaber or q.AutoPole or q.AutoBartilo or q.AutoColosseum or q.AutoSecondSea or q.AutoThirdSea
+        or q.AutoGodhuman or q.AutoSanguine or q.AutoYama or q.AutoTushita or q.AutoCDK or q.AutoSoulGuitar or q.AutoRainbowHaki or q.AutoDojoBelt
+        or q.AutoInstinctV2 or q.AutoTTK or q.AutoDarkBladeV3 or q.AutoSharkAnchor or q.AutoDragonWeapons
+        or i.AutoDarkCoat or i.AutoPaleScarf or i.AutoValkyrie or i.AutoCraft or i.AutoUpgrade
+        or r.AutoStart or r.AutoLawRaid or r.AutoNextIsland or r.AutoClear or r.KillAura
+        or d.AutoJoin or d.AutoClear or d.KillAura
+        or s.AutoSeaEvent or s.AutoShipwreck or s.AutoTreasureIsland
+        or _G.KuroAutoIslandEvent or e.FindKitsune or e.CollectEmber or e.TradeEmber or e.KitsuneStatue
+        or e.FindMirage or e.MirageHighest or e.CollectBlueGear or e.FindGate or e.KillLeviathan or e.ShootHeart or e.IgniteTorches
         or p.FindPrehistoric or p.StartPrehistoric or p.AutoCollectBones or p.AutoCollectEgg
-        or rc.AutoV2 or rc.AutoV3 or rc.AutoPullLever or rc.AutoTrial or rc.AutoTrainV4
+        or rc.AutoV2 or rc.AutoV3 or rc.AutoPullLever or rc.AutoTrial or rc.AutoTrialKill or rc.AutoTrainV4
         or fr.AutoCollect or pv.TweenTarget or pv.AutoBounty
 end
 
@@ -311,7 +438,22 @@ local function invokeComm(...)
     return ok and res or nil
 end
 
+local function getServerPlayers()
+    local list = {}
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LP then
+            table.insert(list, plr.Name)
+        end
+    end
+    return #list > 0 and list or { "None" }
+end
+
+setProgress(75, "Membangun antarmuka utama...")
+
 local KuroWindow = Window.Create(Theme, Components)
+if KuroWindow.BindHandler then
+    KuroWindow:BindHandler(Handler)
+end
 
 local Tabs = {
     { Name = "Home", Icon = "rbxassetid://10723407389" },
@@ -354,7 +496,7 @@ local function createGridSection(parent, titleText, layoutOrder)
     grid.Parent = card
 
     local gridLayout = Instance.new("UIGridLayout")
-    gridLayout.CellSize = UDim2.new(0.5, -4, 0, 68)
+    gridLayout.CellSize = UDim2.new(0.5, -4, 0, 64)
     gridLayout.CellPadding = UDim2.new(0, 7, 0, 7)
     gridLayout.FillDirectionMaxCells = 2
     gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -365,7 +507,7 @@ end
 
 local profileCard = Instance.new("Frame")
 profileCard.Name = "ProfileCard"
-profileCard.Size = UDim2.new(1, -5, 0, 68)
+profileCard.Size = UDim2.new(1, -5, 0, 66)
 profileCard.BackgroundColor3 = Theme.Current.surface
 profileCard.BorderSizePixel = 0
 profileCard.LayoutOrder = 1
@@ -385,7 +527,7 @@ Theme.Register(profileStroke, "Color", "border")
 
 local avatarImg = Instance.new("ImageLabel")
 avatarImg.Name = "Avatar"
-avatarImg.Size = UDim2.fromOffset(48, 48)
+avatarImg.Size = UDim2.fromOffset(46, 46)
 avatarImg.Position = UDim2.fromOffset(10, 10)
 avatarImg.BackgroundColor3 = Theme.Current.surfaceAlt
 avatarImg.BorderSizePixel = 0
@@ -405,8 +547,8 @@ Theme.Register(avatarStroke, "Color", "accent")
 
 local displayLabel = Instance.new("TextLabel")
 displayLabel.Name = "DisplayName"
-displayLabel.Size = UDim2.new(1, -78, 0, 20)
-displayLabel.Position = UDim2.fromOffset(68, 13)
+displayLabel.Size = UDim2.new(1, -175, 0, 20)
+displayLabel.Position = UDim2.fromOffset(66, 12)
 displayLabel.BackgroundTransparency = 1
 displayLabel.Text = LP.DisplayName
 displayLabel.TextColor3 = Theme.Current.text
@@ -419,10 +561,10 @@ Theme.Register(displayLabel, "TextColor3", "text")
 
 local userLabel = Instance.new("TextLabel")
 userLabel.Name = "Username"
-userLabel.Size = UDim2.new(1, -78, 0, 16)
-userLabel.Position = UDim2.fromOffset(68, 35)
+userLabel.Size = UDim2.new(1, -175, 0, 16)
+userLabel.Position = UDim2.fromOffset(66, 34)
 userLabel.BackgroundTransparency = 1
-userLabel.Text = "@" .. LP.Name
+userLabel.Text = "@" .. LP.Name .. "  •  Sea " .. tostring(CurrentSea)
 userLabel.TextColor3 = Theme.Current.textMuted
 userLabel.Font = Enum.Font.Gotham
 userLabel.TextSize = 11
@@ -431,10 +573,61 @@ userLabel.TextTruncate = Enum.TextTruncate.AtEnd
 userLabel.Parent = profileCard
 Theme.Register(userLabel, "TextColor3", "textMuted")
 
-local homeLeft, homeRight = Components.CreateColumns(TabObjects["Home"])
-local accSec = Components.CreateSection(homeLeft, Theme, "Account & Race")
-local activeSec = Components.CreateSection(homeRight, Theme, "Script Active")
+local seaBadge = Instance.new("TextLabel")
+seaBadge.Size = UDim2.fromOffset(88, 24)
+seaBadge.Position = UDim2.new(1, -98, 0.5, -12)
+seaBadge.BackgroundColor3 = Theme.Current.surfaceAlt
+seaBadge.Text = "KuroHub v2"
+seaBadge.TextColor3 = Theme.Current.accent
+seaBadge.Font = Enum.Font.GothamBold
+seaBadge.TextSize = 11
+seaBadge.Parent = profileCard
+Theme.Register(seaBadge, "BackgroundColor3", "surfaceAlt")
+Theme.Register(seaBadge, "TextColor3", "accent")
 
+local badgeCorner = Instance.new("UICorner")
+badgeCorner.CornerRadius = UDim.new(0, 7)
+badgeCorner.Parent = seaBadge
+
+local homeLeft, homeRight = Components.CreateColumns(TabObjects["Home"])
+if homeLeft.Parent and homeLeft.Parent ~= TabObjects["Home"] then
+    homeLeft.Parent.LayoutOrder = 2
+else
+    homeLeft.LayoutOrder = 2
+    homeRight.LayoutOrder = 3
+end
+
+local accGrid = createGridSection(homeLeft, "Account & Race", 1)
+local statLevel = Components.CreateStatCard(accGrid, Theme, "Level")
+local statBeli = Components.CreateStatCard(accGrid, Theme, "Beli")
+local statFragments = Components.CreateStatCard(accGrid, Theme, "Fragments")
+local statRace = Components.CreateStatCard(accGrid, Theme, "Race")
+local statRaceTier = Components.CreateStatCard(accGrid, Theme, "Race Tier")
+local statBounty = Components.CreateStatCard(accGrid, Theme, "Bounty / Honor")
+
+local quickSec = Handler.Section(homeLeft, "Quick Actions")
+quickSec.Raw.LayoutOrder = 2
+quickSec:Button("Rejoin Server", "Reconnect to current server", "Rejoin", function()
+    if _G.KuroScripts and _G.KuroScripts.RejoinServer then
+        _G.KuroScripts.RejoinServer()
+    end
+end)
+quickSec:Button("Server Hop", "Switch to another public server", "Hop", function()
+    if _G.KuroScripts and _G.KuroScripts.ServerHop then
+        _G.KuroScripts.ServerHop()
+    end
+end)
+quickSec:Button("FPS Boost", "Reduce textures & particles", "Boost", function()
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("BasePart") then
+            obj.Material = Enum.Material.SmoothPlastic
+        elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") then
+            obj.Enabled = false
+        end
+    end
+end)
+
+local activeSec = Components.CreateSection(homeRight, Theme, "Script Active")
 local activeWrap = Instance.new("Frame")
 activeWrap.Name = "ActiveWrap"
 activeWrap.Size = UDim2.new(1, 0, 0, 0)
@@ -459,6 +652,30 @@ local function renderActiveScripts(list)
         if child:IsA("Frame") then
             child:Destroy()
         end
+    end
+
+    if #list == 0 then
+        local emptyRow = Instance.new("Frame")
+        emptyRow.Size = UDim2.new(1, 0, 0, 32)
+        emptyRow.BackgroundColor3 = Theme.Current.surfaceAlt
+        emptyRow.BorderSizePixel = 0
+        emptyRow.Parent = activeWrap
+        Theme.Register(emptyRow, "BackgroundColor3", "surfaceAlt")
+
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(0, 7)
+        c.Parent = emptyRow
+
+        local lbl = Instance.new("TextLabel")
+        lbl.Size = UDim2.fromScale(1, 1)
+        lbl.BackgroundTransparency = 1
+        lbl.Text = "Tidak ada script aktif"
+        lbl.TextColor3 = Theme.Current.textMuted
+        lbl.Font = Enum.Font.Gotham
+        lbl.TextSize = 11
+        lbl.Parent = emptyRow
+        Theme.Register(lbl, "TextColor3", "textMuted")
+        return
     end
 
     for idx, featureName in ipairs(list) do
@@ -507,12 +724,6 @@ end
 Handler.OnActiveChanged(renderActiveScripts)
 renderActiveScripts(Handler.ActiveList)
 
-local statLevel = Components.CreateStatCard(accSec, Theme, "Level")
-local statBeli = Components.CreateStatCard(accSec, Theme, "Beli")
-local statFragments = Components.CreateStatCard(accSec, Theme, "Fragments")
-local statRace = Components.CreateStatCard(accSec, Theme, "Race")
-local statRaceTier = Components.CreateStatCard(accSec, Theme, "Race Tier")
-
 local localStatsGrid = createGridSection(TabObjects["Status"], "World & Server Status", 1)
 local statusCards = {
     Level = statLevel,
@@ -520,6 +731,7 @@ local statusCards = {
     Fragments = statFragments,
     Race = statRace,
     RaceTier = statRaceTier,
+    Bounty = statBounty,
     Elite = Components.CreateStatCard(localStatsGrid, Theme, "Elite Progress"),
     Ken = Components.CreateStatCard(localStatsGrid, Theme, "Ken Level"),
     CakePrince = Components.CreateStatCard(localStatsGrid, Theme, "Cake Prince"),
@@ -532,7 +744,6 @@ local statusCards = {
     Spy = Components.CreateStatCard(localStatsGrid, Theme, "Spy Status"),
     Awakened = Components.CreateStatCard(localStatsGrid, Theme, "Awakened Bosses"),
     PullLever = Components.CreateStatCard(localStatsGrid, Theme, "Pull Lever"),
-    Bounty = Components.CreateStatCard(localStatsGrid, Theme, "Bounty / Honor"),
     Sea = Components.CreateStatCard(localStatsGrid, Theme, "Current Sea"),
     PlayerCount = Components.CreateStatCard(localStatsGrid, Theme, "Players"),
     ServerAge = Components.CreateStatCard(localStatsGrid, Theme, "Server Age")
@@ -558,7 +769,7 @@ end
 
 local farmLeft, farmRight = Components.CreateColumns(TabObjects["Farm"])
 
-local mainFarmSec = Handler.Section(farmLeft, "Main Farm")
+local mainFarmSec = Handler.Section(farmLeft, "Main Level Farm")
 mainFarmSec:Toggle("Auto Farm Level", "Farm mobs matching your current level", _G.KuroFarm, "AutoLevel", function(s)
     _G.KuroAutoFarm = s
     stopFlyIfOff(s)
@@ -568,9 +779,16 @@ mainFarmSec:Toggle("Accept Quest at NPC", "Automatically claim quest before farm
 end, true)
 mainFarmSec:Toggle("Auto Farm Nearest", "Attack closest enemies around you", _G.KuroFarm, "AutoNearest", stopFlyIfOff)
 
-local matSec = Handler.Section(farmLeft, "Material Farm")
+local matSec = Handler.Section(farmLeft, "Material & Resource Farm")
 matSec:Dropdown("Select Material", "Choose material to farm", matList, _G.KuroFarm, "SelectedMaterial")
-matSec:Toggle("Auto Farm Material", "Farm mobs or bosses for selected material", _G.KuroFarm, "AutoMaterial", stopFlyIfOff)
+matSec:Toggle("Auto Farm Material", "Farm mobs dropping selected material", _G.KuroFarm, "AutoMaterial", stopFlyIfOff)
+matSec:Toggle("Auto Farm Bones", "Farm Haunted Castle mobs for Bones", _G.KuroFarm, "AutoBones", stopFlyIfOff)
+matSec:Toggle("Auto Farm Ectoplasm", "Farm Cursed Ship mobs for Ectoplasm", _G.KuroFarm, "AutoEctoplasm", stopFlyIfOff)
+
+local chestFishSec = Handler.Section(farmLeft, "Chest & Fishing")
+chestFishSec:Toggle("Auto Chest Tween", "Fly across map collecting chests", _G.KuroFarm, "AutoChest", stopFlyIfOff)
+chestFishSec:Toggle("Stop Chest on Rare Item", "Pause on God's Chalice or Fist of Darkness", _G.KuroFarm, "StopRareItem", nil, true)
+chestFishSec:Toggle("Auto Fishing", "Cast rod and reel fish automatically", _G.KuroFarm, "AutoFishing", stopFlyIfOff)
 
 local masterySec = Handler.Section(farmRight, "Mastery Farm")
 masterySec:Dropdown("Mastery Spot", "Select enemy group for mastery", { "Level", "Bones", "Cake" }, _G.KuroFarm, "MasteryMode", function(v)
@@ -582,45 +800,9 @@ masterySec:Toggle("Auto Mastery", "Switch to selected weapon at low mob HP", _G.
 end)
 masterySec:Slider("Skill Kill HP %", "Mob HP % threshold for mastery skill", _G.KuroFarm, "MasteryHealth", 5, 80, 5)
 
-local fSetLeft, fSetRight = Components.CreateColumns(TabObjects["Farm Settings"])
-
-local combatSec = Handler.Section(fSetLeft, "Combat & Weapon")
-combatSec:Dropdown("Select Weapon", "Active combat category", { "Melee", "Sword", "Blox Fruit", "Gun" }, _G, "KuroSelectWeapon")
-combatSec:Toggle("Auto Equip", "Automatically equip chosen weapon", _G, "KuroAutoEquip", nil, true)
-combatSec:Toggle("Auto Basic Attack", "Fast M1 melee/sword attack", _G, "KuroBasicAttack", nil, true)
-combatSec:Toggle("Use Skills", "Cast Z/X/C/V skills during farm", _G, "KuroUseSkills", nil, true)
-
-local distSec = Handler.Section(fSetLeft, "Position Offset")
-distSec:Slider("Distance X", "Left/Right offset", _G, "KuroDistX", -20, 20, 1)
-distSec:Slider("Distance Y", "Hover height above NPC/Boss", _G, "KuroDistY", 5, 35, 1, function(v)
-    _G.KuroFarmHeight = v
-end)
-distSec:Slider("Distance Z", "Front/Back offset", _G, "KuroDistZ", -20, 20, 1)
-
-local statSec = Handler.Section(fSetLeft, "Auto Stats")
-statSec:Dropdown("Select Stat", "Stat category to upgrade", { "Melee", "Defense", "Sword", "Gun", "Blox Fruit" }, _G.KuroFarm, "StatTarget")
-statSec:Toggle("Auto Allocate Stats", "Spend available stat points automatically", _G.KuroFarm, "AutoStats")
-
-local buffSec = Handler.Section(fSetRight, "Haki & Race")
-buffSec:Toggle("Auto Buso", "Keep Armament Haki active", _G, "KuroAutoBuso", nil, true)
-buffSec:Toggle("Auto Ken", "Keep Observation Haki active", _G, "KuroAutoKen", nil, true)
-buffSec:Toggle("Auto Race V3", "Trigger Race V3 skill automatically", _G, "KuroAutoRaceV3", nil, true)
-buffSec:Toggle("Auto Race V4", "Trigger Awakening transformation", _G, "KuroAutoRaceV4", nil, true)
-
-local moveSec = Handler.Section(fSetRight, "Movement & Mob")
-moveSec:Toggle("Bring Mob", "Magnetize nearby mobs together", _G, "KuroBringMob", nil, true)
-moveSec:Slider("Tween Speed", "Flight movement speed", _G, "KuroTweenSpeed", 150, 350, 5)
-
-local holdSec = Handler.Section(fSetRight, "Skill Hold Duration")
-for _, key in ipairs({ "Z", "X", "C", "V" }) do
-    holdSec:Slider("Hold " .. key, "Hold time in seconds", _G.KuroHold, key, 0, 3, 0.1)
-end
-
-local bossLeft, bossRight = Components.CreateColumns(TabObjects["Boss Farm"])
-
-local bossSelectSec = Handler.Section(bossLeft, "Target Boss")
-local bossDrop = bossSelectSec:Dropdown("Select Boss", "Choose specific boss target", bossList, _G.KuroBoss, "SelectedBoss")
-bossSelectSec:Button("Refresh Spawned Bosses", "Scan active bosses in current server", "Refresh", function()
+local normalBossSec = Handler.Section(farmRight, "Normal Boss Farm")
+local normalBossDrop = normalBossSec:Dropdown("Select Normal Boss", "Choose regular boss target", bossList, _G.KuroFarm, "SelectedNormalBoss")
+normalBossSec:Button("Refresh Spawned Bosses", "Scan active bosses in current server", "Refresh", function()
     local found = { "All" }
     local enemies = Workspace:FindFirstChild("Enemies")
     if enemies then
@@ -631,22 +813,75 @@ bossSelectSec:Button("Refresh Spawned Bosses", "Scan active bosses in current se
             end
         end
     end
-    if bossDrop and bossDrop.Refresh then
-        bossDrop:Refresh(#found > 1 and found or bossList)
+    if normalBossDrop and normalBossDrop.Refresh then
+        normalBossDrop:Refresh(#found > 1 and found or bossList)
     end
 end)
-bossSelectSec:Toggle("Auto Farm Selected Boss", "Hover above & defeat chosen boss", _G.KuroBoss, "AutoSelected", stopFlyIfOff)
-bossSelectSec:Toggle("Auto Farm All Bosses", "Defeat every spawned boss in server", _G.KuroBoss, "AutoAll", stopFlyIfOff)
-bossSelectSec:Toggle("Hop Server If No Boss", "Server hop when target boss is absent", _G.KuroBoss, "HopNoBoss")
+normalBossSec:Toggle("Auto Farm Selected Boss", "Hover above & defeat chosen boss", _G.KuroFarm, "AutoNormalBoss", stopFlyIfOff)
+normalBossSec:Toggle("Auto Farm All Normal Bosses", "Defeat every regular boss in server", _G.KuroFarm, "AutoAllNormalBoss", stopFlyIfOff)
+normalBossSec:Toggle("Hop Server If No Boss", "Server hop when target boss is absent", _G.KuroFarm, "HopNoNormalBoss")
 
-local bossCombatSec = Handler.Section(bossRight, "Boss Combat")
-bossCombatSec:Toggle("Instant Kill (Risk)", "Eliminate low-HP bosses immediately", _G.KuroBoss, "InstantKill", function(s)
-    _G.KuroInstantKill = s
+local fSetLeft, fSetRight = Components.CreateColumns(TabObjects["Farm Settings"])
+
+local combatSec = Handler.Section(fSetLeft, "Weapon & Attack")
+combatSec:Dropdown("Select Weapon", "Active combat category", { "Melee", "Sword", "Blox Fruit", "Gun" }, _G, "KuroSelectWeapon")
+combatSec:Toggle("Auto Equip", "Automatically equip chosen weapon", _G, "KuroAutoEquip", nil, true)
+combatSec:Toggle("Auto Basic Attack", "Fast M1 melee/sword attack", _G, "KuroBasicAttack", nil, true)
+combatSec:Toggle("Use Skills", "Cast Z/X/C/V skills during farm", _G, "KuroUseSkills", nil, true)
+
+local distSec = Handler.Section(fSetLeft, "Hover Position Offset")
+distSec:Slider("Offset X (Left / Right)", "Horizontal side offset", _G, "KuroDistX", -20, 20, 1)
+distSec:Slider("Offset Y (Height)", "Hover height above NPC/Boss", _G, "KuroDistY", 5, 35, 1, function(v)
+    _G.KuroFarmHeight = v
 end)
-bossCombatSec:Toggle("Auto Awakened Bosses", "Prioritize rip_indra, Dough King & Tyrant", _G.KuroBoss, "AutoAwakened", function(s)
+distSec:Slider("Offset Z (Front / Back)", "Forward/backward offset", _G, "KuroDistZ", -20, 20, 1)
+
+local statSec = Handler.Section(fSetLeft, "Auto Stat Allocation")
+statSec:Dropdown("Target Stat", "Stat category to upgrade", { "Melee", "Defense", "Sword", "Gun", "Blox Fruit" }, _G.KuroFarm, "StatTarget")
+statSec:Toggle("Auto Allocate Stats", "Spend available stat points automatically", _G.KuroFarm, "AutoStats")
+
+local buffSec = Handler.Section(fSetRight, "Haki & Awakening Buffs")
+buffSec:Toggle("Auto Buso Haki", "Keep Armament Haki active", _G, "KuroAutoBuso", nil, true)
+buffSec:Toggle("Auto Ken Haki", "Keep Observation Haki active", _G, "KuroAutoKen", nil, true)
+buffSec:Toggle("Auto Race V3", "Trigger Race V3 skill automatically", _G, "KuroAutoRaceV3", nil, true)
+buffSec:Toggle("Auto Race V4", "Trigger Awakening transformation", _G, "KuroAutoRaceV4", nil, true)
+
+local moveSec = Handler.Section(fSetRight, "Movement & Mob Magnet")
+moveSec:Toggle("Bring Mob", "Magnetize nearby mobs together", _G, "KuroBringMob", nil, true)
+moveSec:Slider("Tween Speed", "Flight movement speed", _G, "KuroTweenSpeed", 150, 350, 5)
+
+local holdSec = Handler.Section(fSetRight, "Skill Hold Duration (Sec)")
+for _, key in ipairs({ "Z", "X", "C", "V" }) do
+    holdSec:Slider("Hold " .. key, "Hold time in seconds", _G.KuroHold, key, 0, 3, 0.1)
+end
+
+local bossLeft, bossRight = Components.CreateColumns(TabObjects["Boss Farm"])
+
+local awkGlobalSec = Handler.Section(bossLeft, "Awakened Bosses Control")
+awkGlobalSec:Toggle("Auto All Awakened Bosses", "Prioritize rip_indra, Dough King, Tyrant & Darkbeard", _G.KuroBoss, "AutoAllAwakened", function(s)
     _G.KuroAutoAwakened = s
     stopFlyIfOff(s)
 end)
+awkGlobalSec:Toggle("Instant Kill Low HP (Risk)", "Eliminate low-HP bosses immediately", _G.KuroBoss, "InstantKill", function(s)
+    _G.KuroInstantKill = s
+end)
+
+local tyrantSec = Handler.Section(bossLeft, "Tyrant of the Skies")
+tyrantSec:Toggle("Auto Farm Tyrant", "Defeat Tyrant of the Skies in Tiki", _G.KuroBoss, "AutoTyrant", stopFlyIfOff)
+tyrantSec:Toggle("Auto Summon Tyrant", "Break eagle statues & trigger Tyrant ritual", _G.KuroBoss, "SummonTyrant")
+
+local indraSec = Handler.Section(bossLeft, "rip_indra True Form")
+indraSec:Toggle("Auto Farm rip_indra", "Defeat rip_indra True Form at Castle", _G.KuroBoss, "AutoIndra", stopFlyIfOff)
+indraSec:Toggle("Auto Summon rip_indra", "Activate Haki buttons & place God's Chalice", _G.KuroBoss, "SummonIndra")
+
+local doughSec = Handler.Section(bossRight, "Dough King & Cake Prince")
+doughSec:Toggle("Auto Farm Dough King", "Defeat awakened Dough King in Mirror Dimension", _G.KuroBoss, "AutoDoughKing", stopFlyIfOff)
+doughSec:Toggle("Auto Farm Cake Prince", "Defeat Cake Prince in Dimensional Rift", _G.KuroBoss, "AutoCakePrince", stopFlyIfOff)
+doughSec:Toggle("Auto Summon Cake Boss", "Farm 500 mobs & open Cake portal automatically", _G.KuroBoss, "SummonCakeBoss")
+
+local darkbeardSec = Handler.Section(bossRight, "Darkbeard (Sea 2)")
+darkbeardSec:Toggle("Auto Farm Darkbeard", "Defeat Darkbeard at Dark Arena", _G.KuroBoss, "AutoDarkbeard", stopFlyIfOff)
+darkbeardSec:Toggle("Auto Summon Darkbeard", "Insert Fist of Darkness at Dark Arena", _G.KuroBoss, "SummonDarkbeard")
 
 local prioLeft, prioRight = Components.CreateColumns(TabObjects["Prioritas Farm"])
 
@@ -664,18 +899,14 @@ end)
 
 local miscLeft, miscRight = Components.CreateColumns(TabObjects["Misc Farm"])
 
-local resSec = Handler.Section(miscLeft, "Resources & Materials")
-resSec:Toggle("Auto Chest Tween", "Fly across map collecting chests", _G.KuroMisc, "AutoChest", stopFlyIfOff)
-resSec:Toggle("Stop Chest on Rare Item", "Pause on God's Chalice or Fist of Darkness", _G.KuroMisc, "StopRareItem", nil, true)
-resSec:Toggle("Auto Farm Bones", "Farm Haunted Castle mobs for Bones", _G.KuroMisc, "AutoBones", stopFlyIfOff)
+local resSec = Handler.Section(miscLeft, "Death King & Utilities")
 resSec:Toggle("Auto Random Surprise", "Roll Death King surprise with Bones", _G.KuroMisc, "AutoSurprise")
-resSec:Toggle("Auto Farm Ectoplasm", "Farm Cursed Ship mobs for Ectoplasm", _G.KuroMisc, "AutoEctoplasm", stopFlyIfOff)
+resSec:Toggle("Auto Observation (Ken) Farm", "Dodge attacks to level up Ken Haki", _G.KuroMisc, "AutoKenFarm", stopFlyIfOff)
 
-local miniEvSec = Handler.Section(miscRight, "Mini-Events & Haki")
+local miniEvSec = Handler.Section(miscRight, "World Mini-Events")
 miniEvSec:Toggle("Auto Factory", "Destroy Factory core in Sea 2", _G.KuroMisc, "AutoFactory", stopFlyIfOff)
 miniEvSec:Toggle("Auto Pirate Raid", "Defend Castle on the Sea in Sea 3", _G.KuroMisc, "AutoPirateRaid", stopFlyIfOff)
 miniEvSec:Toggle("Auto Elite Hunter", "Accept & hunt Elite Pirates automatically", _G.KuroMisc, "AutoElite", stopFlyIfOff)
-miniEvSec:Toggle("Auto Observation (Ken) Farm", "Dodge attacks to level up Ken Haki", _G.KuroMisc, "AutoKenFarm", stopFlyIfOff)
 
 local questLeft, questRight = Components.CreateColumns(TabObjects["Quest"])
 
@@ -687,8 +918,16 @@ seaQuestSec:Toggle("Auto Colosseum Puzzle", "Solve Sea 2 Colosseum code automati
 seaQuestSec:Toggle("Auto Second Sea", "Complete Ice Admiral quest at Lv. 700", _G.KuroQuests, "AutoSecondSea", stopFlyIfOff)
 seaQuestSec:Toggle("Auto Third Sea", "Complete rip_indra quest at Lv. 1500", _G.KuroQuests, "AutoThirdSea", stopFlyIfOff)
 
+local secretQuestSec = Handler.Section(questLeft, "Secret Quest (Kaitun)")
+secretQuestSec:Toggle("Auto Instinct V2", "Deliver fruits to Hungry Man & unlock Ken V2", _G.KuroQuests, "AutoInstinctV2", stopFlyIfOff)
+secretQuestSec:Toggle("Auto True Triple Katana", "Buy 3 legendary swords, 300 mastery & merge TTK", _G.KuroQuests, "AutoTTK", stopFlyIfOff)
+secretQuestSec:Toggle("Auto Dark Blade V3", "Complete Fist of Darkness Slayer skin quest", _G.KuroQuests, "AutoDarkBladeV3", stopFlyIfOff)
+secretQuestSec:Toggle("Auto Shark Anchor", "Craft Monster Magnet & defeat Anchored Terrorshark", _G.KuroQuests, "AutoSharkAnchor", stopFlyIfOff)
+secretQuestSec:Toggle("Auto Dragonheart & Dragonstorm", "Farm Dojo Belt, Eggs & Embers to craft both", _G.KuroQuests, "AutoDragonWeapons", stopFlyIfOff)
+
 local gearQuestSec = Handler.Section(questRight, "Weapons & Fighting Styles")
-gearQuestSec:Toggle("Auto Godhuman Materials", "Farm missing materials for Godhuman", _G.KuroQuests, "AutoGodhuman", stopFlyIfOff)
+gearQuestSec:Toggle("Auto Godhuman Materials", "Farm missing materials & unlock Godhuman", _G.KuroQuests, "AutoGodhuman", stopFlyIfOff)
+gearQuestSec:Toggle("Auto Sanguine Art", "Gather Leviathan Heart & Dark Fragments", _G.KuroQuests, "AutoSanguine", stopFlyIfOff)
 gearQuestSec:Toggle("Auto Yama", "Pull Yama after 30 Elite Hunter kills", _G.KuroQuests, "AutoYama", stopFlyIfOff)
 gearQuestSec:Toggle("Auto Tushita", "Complete Holy Torch puzzle for Tushita", _G.KuroQuests, "AutoTushita", stopFlyIfOff)
 gearQuestSec:Toggle("Auto Cursed Dual Katana", "Complete Yama & Tushita CDK trials", _G.KuroQuests, "AutoCDK", stopFlyIfOff)
@@ -698,17 +937,28 @@ gearQuestSec:Toggle("Auto Dojo Belt", "Complete Dragon Dojo belt quests in Hydra
 
 local itemsLeft, itemsRight = Components.CreateColumns(TabObjects["Items"])
 
-local rareItemSec = Handler.Section(itemsLeft, "Dealers & Accessories")
+local rareItemSec = Handler.Section(itemsLeft, "Dealers & Boss Drops")
 rareItemSec:Toggle("Auto Legendary Sword Dealer", "Buy rare swords when dealer spawns", _G.KuroItems, "AutoSwordDealer")
 rareItemSec:Toggle("Auto Haki Color Dealer", "Buy Legendary Aura colors when available", _G.KuroItems, "AutoHakiDealer")
 rareItemSec:Toggle("Auto Dark Coat", "Farm Darkbeard for Dark Coat", _G.KuroItems, "AutoDarkCoat", stopFlyIfOff)
 rareItemSec:Toggle("Auto Pale Scarf", "Farm Cake Prince for Pale Scarf", _G.KuroItems, "AutoPaleScarf", stopFlyIfOff)
 rareItemSec:Toggle("Auto Valkyrie Helm", "Farm rip_indra for Valkyrie Helm", _G.KuroItems, "AutoValkyrie", stopFlyIfOff)
 
-local craftSec = Handler.Section(itemsRight, "Crafting & Upgrades")
-craftSec:Toggle("Auto Craft Monster Magnet", "Craft Monster Magnet at Shark Hunter", _G.KuroItems, "CraftMonsterMagnet")
-craftSec:Toggle("Auto Craft Volcanic Magnet", "Craft Volcanic Magnet at Dragon Wizard", _G.KuroItems, "CraftVolcanicMagnet")
-craftSec:Toggle("Auto Upgrade Weapon", "Upgrade equipped weapon at Blacksmith", _G.KuroItems, "AutoUpgrade")
+local craftSec = Handler.Section(itemsRight, "Kaitun Crafting & Blacksmith")
+craftSec:Dropdown("Select Craft Recipe", "Choose item from Recipes.lua", craftList, _G.KuroItems, "SelectedCraft")
+craftSec:Toggle("Auto Kaitun Craft Selected", "Farm missing materials & craft item automatically", _G.KuroItems, "AutoCraft", stopFlyIfOff)
+craftSec:Button("Craft Selected Now", "Craft selected item if materials are ready", "Craft", function()
+    if _G.KuroScripts and _G.KuroScripts.CraftRecipe then
+        _G.KuroScripts.CraftRecipe(_G.KuroItems.SelectedCraft)
+    end
+end)
+craftSec:Dropdown("Select Upgrade Weapon", "Choose sword/gun from Recipes.lua", upgradeList, _G.KuroItems, "SelectedUpgrade")
+craftSec:Toggle("Auto Kaitun Upgrade Weapon", "Farm missing materials & upgrade at Blacksmith", _G.KuroItems, "AutoUpgrade", stopFlyIfOff)
+craftSec:Button("Upgrade Selected Now", "Upgrade selected weapon at Blacksmith", "Upgrade", function()
+    if _G.KuroScripts and _G.KuroScripts.UpgradeRecipe then
+        _G.KuroScripts.UpgradeRecipe(_G.KuroItems.SelectedUpgrade)
+    end
+end)
 
 local raidLeft, raidRight = Components.CreateColumns(TabObjects["Raid"])
 
@@ -754,17 +1004,7 @@ raidAwakenSec:Slider("Safe HP Threshold %", "Minimum HP % before retreating.", _
 
 local dungeonLeft, dungeonRight = Components.CreateColumns(TabObjects["Dungeon"])
 
-local function getDungeonPlayers()
-    local list = {}
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LP then
-            table.insert(list, plr.Name)
-        end
-    end
-    return #list > 0 and list or { "None" }
-end
-
-local initialDungeonPlayers = getDungeonPlayers()
+local initialDungeonPlayers = getServerPlayers()
 _G.KuroDungeon.SelectedMember = initialDungeonPlayers[1]
 
 local partySec = Handler.Section(dungeonLeft, "Private Party & Team")
@@ -772,7 +1012,7 @@ partySec:Dropdown("Party Mode", "Choose private team, solo, or public queue.", {
 local partyDrop = partySec:Dropdown("Select Teammate", "Pick player from current server for your party.", initialDungeonPlayers, _G.KuroDungeon, "SelectedMember", nil, true)
 partySec:Button("Refresh Players", "Update online player list for party.", "Refresh", function()
     if partyDrop and partyDrop.Refresh then
-        partyDrop:Refresh(getDungeonPlayers())
+        partyDrop:Refresh(getServerPlayers())
     end
 end)
 partySec:Button("Add / Remove Member", "Toggle selected player in your private team list.", "Toggle", function()
@@ -829,7 +1069,6 @@ dungeonRewardSec:Toggle("Auto Collect Rewards", "Claim chests & drops upon compl
 dungeonRewardSec:Toggle("Auto Dodge Low HP", "Fly high & recover when HP drops low.", _G.KuroDungeon, "SafeDodge", nil, true)
 dungeonRewardSec:Slider("Safe HP Threshold %", "Minimum HP % before retreating.", _G.KuroDungeon, "SafeHP", 10, 80, 5)
 
-
 local seaLeft, seaRight = Components.CreateColumns(TabObjects["Sea Event"])
 
 local boatList = {
@@ -843,43 +1082,69 @@ local boatList = {
     "Swan Boat"
 }
 
-local boatSec = Handler.Section(seaLeft, "Boat Management & Sailing")
-boatSec:Dropdown("Select Boat", "Boat model to spawn and drive.", boatList, _G.KuroSea, "SelectedBoat")
-boatSec:Button("Buy & Spawn Boat", "Purchase and spawn selected boat remotely.", "Spawn", function()
-    invokeComm("BuyBoat", _G.KuroSea.SelectedBoat)
-end)
-boatSec:Button("Teleport to My Boat", "Tween directly to your active boat seat.", "Go", function()
-    if _G.KuroScripts and _G.KuroScripts.TeleportToBoat then
-        _G.KuroScripts.TeleportToBoat()
-    end
-end)
-boatSec:Dropdown("Target Sea Danger", "Preferred sea danger zone depth.", {
+local seaControlSec = Handler.Section(seaLeft, "Sea Event Automation")
+seaControlSec:Toggle("Auto Sea Event", "Sail & hunt all selected sea monsters automatically", _G.KuroSea, "AutoSeaEvent", stopFlyIfOff)
+seaControlSec:Dropdown("Target Sea Danger", "Preferred sea danger zone depth", {
     "Danger 1-3",
     "Danger 4-5",
     "Danger 6 (Extreme)",
     "Infinite Sail"
 }, _G.KuroSea, "DangerTarget")
-boatSec:Toggle("Auto Sail Sea Danger", "Drive boat automatically into target danger zone.", _G.KuroSea, "AutoSail", stopFlyIfOff)
-boatSec:Toggle("Auto Sit in Driver Seat", "Automatically sit back on boat after clearing events.", _G.KuroSea, "AutoSit", nil, true)
-boatSec:Slider("Boat Speed", "Custom boat sailing speed.", _G.KuroSea, "BoatSpeed", 150, 450, 10)
+seaControlSec:Toggle("Auto Collect Sea Drops", "Gather floating drops & chests after sea fights", _G.KuroSea, "AutoSeaDrops", stopFlyIfOff, true)
+seaControlSec:Toggle("Auto Haunted Shipwreck", "Loot chests at Haunted Shipwreck", _G.KuroSea, "AutoShipwreck", stopFlyIfOff)
+seaControlSec:Toggle("Auto Treasure Island", "Collect chests on Treasure Island", _G.KuroSea, "AutoTreasureIsland", stopFlyIfOff)
 
-local boatSafeSec = Handler.Section(seaLeft, "Navigation & Boat Safety")
-boatSafeSec:Toggle("Auto Avoid Sea Rocks", "Steer boat around rocks and sea obstacles.", _G.KuroSea, "AvoidRocks", nil, true)
-boatSafeSec:Toggle("Avoid Rough Sea & Lightning", "Dodge storm zones and lightning strikes.", _G.KuroSea, "AvoidHazards", nil, true)
-boatSafeSec:Toggle("Auto Repair Boat", "Use Wood Planks automatically when boat HP drops.", _G.KuroSea, "AutoRepairBoat")
-boatSafeSec:Toggle("Freeze Boat in Combat", "Anchor boat in place while fighting sea events.", _G.KuroSea, "FreezeBoatCombat", nil, true)
+local seaMobSec = Handler.Section(seaLeft, "Select Sea Monsters (Multi)")
+seaMobSec:Toggle("Terrorshark", "Target spawned Terrorsharks", _G.KuroSea.Monsters, "Terrorshark", nil, true)
+seaMobSec:Toggle("Sea Beast", "Target spawned Sea Beasts", _G.KuroSea.Monsters, "SeaBeast", nil, true)
+seaMobSec:Toggle("Pirate / Ghost Ship", "Target enemy sea ship raids", _G.KuroSea.Monsters, "ShipRaid", nil, true)
+seaMobSec:Toggle("Shark & Piranha", "Target Sea Sharks & Electric Piranhas", _G.KuroSea.Monsters, "Shark", nil, true)
+seaMobSec:Toggle("Leviathan", "Target Leviathan segments", _G.KuroSea.Monsters, "Leviathan", nil, true)
 
-local seaMobSec = Handler.Section(seaRight, "Sea Mobs & Bosses")
-seaMobSec:Toggle("Auto Terrorshark", "Hover & defeat spawned Terrorsharks.", _G.KuroSea, "AutoTerrorshark", stopFlyIfOff)
-seaMobSec:Toggle("Auto Sea Beast", "Hover & attack spawned Sea Beasts.", _G.KuroSea, "AutoSeaBeast", stopFlyIfOff)
-seaMobSec:Toggle("Auto Ghost / Pirate Ships", "Destroy enemy sea ship raids.", _G.KuroSea, "AutoShipRaid", stopFlyIfOff)
-seaMobSec:Toggle("Auto Shark & Piranha", "Clear Sea Sharks & Electric Piranhas.", _G.KuroSea, "AutoSharkHunter", stopFlyIfOff)
-seaMobSec:Toggle("Use Boat Cannons", "Fire boat cannons when targeting enemy ships.", _G.KuroSea, "UseBoatCannon", nil, true)
+local seaSetSec = Handler.Section(seaRight, "Sea Settings & Boat")
+seaSetSec:Dropdown("Select Boat", "Boat model to spawn and drive", boatList, _G.KuroSea, "SelectedBoat")
+seaSetSec:Button("Buy & Spawn Boat", "Purchase and spawn selected boat remotely", "Spawn", function()
+    invokeComm("BuyBoat", _G.KuroSea.SelectedBoat)
+end)
+seaSetSec:Button("Teleport to My Boat", "Tween directly to your active boat seat", "Go", function()
+    if _G.KuroScripts and _G.KuroScripts.TeleportToBoat then
+        _G.KuroScripts.TeleportToBoat()
+    end
+end)
+seaSetSec:Slider("Boat Speed", "Custom boat sailing speed", _G.KuroSea, "BoatSpeed", 150, 450, 10)
+seaSetSec:Toggle("Auto Sit in Driver Seat", "Sit back on boat after clearing sea events", _G.KuroSea, "AutoSit", nil, true)
+seaSetSec:Toggle("Avoid Sea Rocks", "Steer boat around rocks and sea obstacles", _G.KuroSea, "AvoidRocks", nil, true)
+seaSetSec:Toggle("Avoid Rough Sea & Lightning", "Dodge storm zones and lightning strikes", _G.KuroSea, "AvoidHazards", nil, true)
+seaSetSec:Toggle("Auto Repair Boat", "Use Wood Planks when boat HP drops", _G.KuroSea, "AutoRepairBoat")
+seaSetSec:Toggle("Freeze Boat in Combat", "Anchor boat in place while fighting sea events", _G.KuroSea, "FreezeBoatCombat", nil, true)
+seaSetSec:Toggle("Use Boat Cannons", "Fire boat cannons when targeting enemy ships", _G.KuroSea, "UseBoatCannon", nil, true)
 
-local seaLootSec = Handler.Section(seaRight, "Treasures & Sea Drops")
-seaLootSec:Toggle("Auto Haunted Shipwreck", "Loot chests at Haunted Shipwreck.", _G.KuroSea, "AutoShipwreck", stopFlyIfOff)
-seaLootSec:Toggle("Auto Treasure Island", "Collect chests on Treasure Island.", _G.KuroSea, "AutoTreasureIsland", stopFlyIfOff)
-seaLootSec:Toggle("Auto Collect Sea Drops", "Gather floating drops & chests after sea fights.", _G.KuroSea, "AutoSeaDrops", stopFlyIfOff)
+local initialSeaPlayers = getServerPlayers()
+_G.KuroSea.SelectedMember = initialSeaPlayers[1]
+
+local seaPartySec = Handler.Section(seaRight, "Sea Event Party")
+local seaPartyDrop = seaPartySec:Dropdown("Select Crew Member", "Pick player to join your boat", initialSeaPlayers, _G.KuroSea, "SelectedMember", nil, true)
+seaPartySec:Button("Refresh Crew List", "Update online player list", "Refresh", function()
+    if seaPartyDrop and seaPartyDrop.Refresh then
+        seaPartyDrop:Refresh(getServerPlayers())
+    end
+end)
+seaPartySec:Button("Add / Remove Crew", "Toggle player in your Sea Party list", "Toggle", function()
+    local target = _G.KuroSea.SelectedMember
+    if not target or target == "" or target == "None" then
+        return
+    end
+    local idx = table.find(_G.KuroSea.PartyMembers, target)
+    if idx then
+        table.remove(_G.KuroSea.PartyMembers, idx)
+    else
+        table.insert(_G.KuroSea.PartyMembers, target)
+    end
+end)
+seaPartySec:Button("Clear Crew List", "Remove all players from Sea Party", "Clear", function()
+    table.clear(_G.KuroSea.PartyMembers)
+end)
+seaPartySec:Toggle("Wait Party on Boat", "Hold sailing until all crew sit on your boat", _G.KuroSea, "WaitFullParty", nil, true)
 
 local ieLeft, ieRight = Components.CreateColumns(TabObjects["Island Event"])
 
@@ -888,7 +1153,9 @@ local ieAutoSec = Handler.Section(ieLeft, "Auto Event Finder")
 ieAutoSec:Dropdown("Target Event", "Select sea event island", eventList, _G, "KuroSelectedIslandEvent")
 ieAutoSec:Toggle("Auto Tween to Event", "Fly automatically when island spawns", _G, "KuroAutoIslandEvent", stopFlyIfOff)
 ieAutoSec:Button("Stop Tween", "Cancel active movement", "Stop", function()
-    if _G.KuroScripts and _G.KuroScripts.StopTween then _G.KuroScripts.StopTween() end
+    if _G.KuroScripts and _G.KuroScripts.StopTween then
+        _G.KuroScripts.StopTween()
+    end
 end)
 
 local leviSec = Handler.Section(ieLeft, "Leviathan")
@@ -903,10 +1170,10 @@ local heartSec = Handler.Section(ieLeft, "Leviathan Heart")
 heartSec:Toggle("Auto Shoot Leviathan Heart", "Harpoon the dropped heart", _G.KuroEvents, "ShootHeart", stopFlyIfOff)
 heartSec:Toggle("Auto Deliver Leviathan Heart", "Guide boat with heart to target", _G.KuroEvents, "DeliverHeart")
 heartSec:Dropdown("Heart Delivery Destination", "Select delivery island", { "Tiki", "Hydra" }, _G.KuroEvents, "HeartDest")
-local boatDrop = heartSec:Dropdown("Select Boat", "Choose active boat", { "Beast Hunter" }, _G.KuroEvents, "SelectedBoat", nil, true)
+local heartBoatDrop = heartSec:Dropdown("Select Boat", "Choose active boat", { "Beast Hunter" }, _G.KuroEvents, "SelectedBoat", nil, true)
 heartSec:Button("Refresh Boat List", "Rescan spawned boats in map", "Refresh", function()
-    if _G.KuroScripts and _G.KuroScripts.GetBoatNames and boatDrop and boatDrop.Refresh then
-        boatDrop:Refresh(_G.KuroScripts.GetBoatNames())
+    if _G.KuroScripts and _G.KuroScripts.GetBoatNames and heartBoatDrop and heartBoatDrop.Refresh then
+        heartBoatDrop:Refresh(_G.KuroScripts.GetBoatNames())
     end
 end)
 heartSec:Toggle("Auto Ignite Hydra Torches", "Light torches around Hydra Island", _G.KuroEvents, "IgniteTorches", stopFlyIfOff)
@@ -915,14 +1182,18 @@ local kitSec = Handler.Section(ieRight, "Kitsune Event")
 kitSec:Toggle("Auto Collect Azure Ember", "Gather floating Azure Embers", _G.KuroEvents, "CollectEmber", stopFlyIfOff)
 kitSec:Toggle("Auto Trade Azure Ember", "Offer embers at Kitsune Shrine", _G.KuroEvents, "TradeEmber", stopFlyIfOff)
 kitSec:Button("Teleport Kitsune Island", "Tween directly to Kitsune Island", "Go", function()
-    if _G.KuroScripts and _G.KuroScripts.TeleportToIslandEvent then _G.KuroScripts.TeleportToIslandEvent("Kitsune Island") end
+    if _G.KuroScripts and _G.KuroScripts.TeleportToIslandEvent then
+        _G.KuroScripts.TeleportToIslandEvent("Kitsune Island")
+    end
 end)
 kitSec:Toggle("Auto Find Kitsune Island", "Fly automatically when spawned", _G.KuroEvents, "FindKitsune", stopFlyIfOff)
 kitSec:Toggle("Auto Kitsune Statue", "Interact with Kitsune Statue", _G.KuroEvents, "KitsuneStatue", stopFlyIfOff)
 
 local mirageSec = Handler.Section(ieRight, "Mirage Island")
 mirageSec:Button("Teleport Mirage Island", "Tween directly to Mirage Island", "Go", function()
-    if _G.KuroScripts and _G.KuroScripts.TeleportToIslandEvent then _G.KuroScripts.TeleportToIslandEvent("Mirage Island") end
+    if _G.KuroScripts and _G.KuroScripts.TeleportToIslandEvent then
+        _G.KuroScripts.TeleportToIslandEvent("Mirage Island")
+    end
 end)
 mirageSec:Toggle("Auto Find Mirage Island", "Fly automatically when spawned", _G.KuroEvents, "FindMirage", stopFlyIfOff)
 mirageSec:Toggle("Tween to Highest Point", "Go to peak for moon resonance", _G.KuroEvents, "MirageHighest", stopFlyIfOff)
@@ -961,6 +1232,33 @@ raceSwitchSec:Toggle("Auto Reroll Target Race", "Keep rerolling until target rac
 local raceV23Sec = Handler.Section(raceLeft, "Race V2 & V3 Progression")
 raceV23Sec:Toggle("Auto Race V2", "Collect 3 flowers & upgrade to V2.", _G.KuroRace, "AutoV2", stopFlyIfOff)
 raceV23Sec:Toggle("Auto Race V3", "Complete Arowe's V3 race quest.", _G.KuroRace, "AutoV3", stopFlyIfOff)
+
+local initialRacePlayers = getServerPlayers()
+_G.KuroRace.SelectedMember = initialRacePlayers[1]
+
+local racePartySec = Handler.Section(raceLeft, "Trial Party & V3 Sync")
+local racePartyDrop = racePartySec:Dropdown("Select Trial Partner", "Pick teammate for Temple of Time trials", initialRacePlayers, _G.KuroRace, "SelectedMember", nil, true)
+racePartySec:Button("Refresh Partners", "Update online player list", "Refresh", function()
+    if racePartyDrop and racePartyDrop.Refresh then
+        racePartyDrop:Refresh(getServerPlayers())
+    end
+end)
+racePartySec:Button("Add / Remove Partner", "Toggle player in Trial Party list", "Toggle", function()
+    local target = _G.KuroRace.SelectedMember
+    if not target or target == "" or target == "None" then
+        return
+    end
+    local idx = table.find(_G.KuroRace.PartyMembers, target)
+    if idx then
+        table.remove(_G.KuroRace.PartyMembers, idx)
+    else
+        table.insert(_G.KuroRace.PartyMembers, target)
+    end
+end)
+racePartySec:Button("Clear Trial Party", "Remove all partners from Trial Party", "Clear", function()
+    table.clear(_G.KuroRace.PartyMembers)
+end)
+racePartySec:Toggle("Auto Sync V3 With Team", "Trigger Race V3 automatically when partner activates V3", _G.KuroRace, "AutoSyncV3")
 
 local templeSec = Handler.Section(raceRight, "Temple of Time & Lever")
 templeSec:Button("Teleport Temple of Time", "Tween to Great Tree Temple entrance.", "Go", function()
@@ -1079,16 +1377,22 @@ local tpState = { Island = currentIslands[1], NPC = npcList[1] }
 local islandSec = Handler.Section(tpLeft, "Island Navigation")
 islandSec:Dropdown("Select Island", "Choose destination island", currentIslands, tpState, "Island", nil, true)
 islandSec:Button("Teleport to Island", "Tween to selected island", "Go", function()
-    if _G.KuroScripts and _G.KuroScripts.TeleportToIsland then _G.KuroScripts.TeleportToIsland(tpState.Island) end
+    if _G.KuroScripts and _G.KuroScripts.TeleportToIsland then
+        _G.KuroScripts.TeleportToIsland(tpState.Island)
+    end
 end)
 islandSec:Button("Stop Tween", "Cancel active movement", "Stop", function()
-    if _G.KuroScripts and _G.KuroScripts.StopTween then _G.KuroScripts.StopTween() end
+    if _G.KuroScripts and _G.KuroScripts.StopTween then
+        _G.KuroScripts.StopTween()
+    end
 end)
 
 local npcSec = Handler.Section(tpLeft, "NPC Navigation")
 npcSec:Dropdown("Select NPC", "Choose NPC in current sea", npcList, tpState, "NPC", nil, true)
 npcSec:Button("Teleport to NPC", "Find & tween to selected NPC", "Go", function()
-    if _G.KuroScripts and _G.KuroScripts.TeleportToNPC then _G.KuroScripts.TeleportToNPC(tpState.NPC) end
+    if _G.KuroScripts and _G.KuroScripts.TeleportToNPC then
+        _G.KuroScripts.TeleportToNPC(tpState.NPC)
+    end
 end)
 
 local travelSec = Handler.Section(tpRight, "Sea Travel")
@@ -1105,19 +1409,27 @@ end)
 local serverSec = Handler.Section(tpRight, "Server Controls")
 local inputJobId = ""
 serverSec:Button("Copy JobId", "Copy current server ID", "Copy", function()
-    if setclipboard then setclipboard(tostring(game.JobId)) end
+    if setclipboard then
+        setclipboard(tostring(game.JobId))
+    end
 end)
 serverSec:Textbox("Target JobId", "Paste server JobId here", "xxxxxxxx-xxxx-xxxx...", "", function(txt)
     inputJobId = txt
 end)
 serverSec:Button("Join JobId", "Teleport to specific server", "Join", function()
-    if _G.KuroScripts and _G.KuroScripts.JoinByJobId then _G.KuroScripts.JoinByJobId(inputJobId) end
+    if _G.KuroScripts and _G.KuroScripts.JoinByJobId then
+        _G.KuroScripts.JoinByJobId(inputJobId)
+    end
 end)
 serverSec:Button("Rejoin Server", "Reconnect to current server", "Rejoin", function()
-    if _G.KuroScripts and _G.KuroScripts.RejoinServer then _G.KuroScripts.RejoinServer() end
+    if _G.KuroScripts and _G.KuroScripts.RejoinServer then
+        _G.KuroScripts.RejoinServer()
+    end
 end)
 serverSec:Button("Server Hop", "Switch to another public server", "Hop", function()
-    if _G.KuroScripts and _G.KuroScripts.ServerHop then _G.KuroScripts.ServerHop() end
+    if _G.KuroScripts and _G.KuroScripts.ServerHop then
+        _G.KuroScripts.ServerHop()
+    end
 end)
 
 local shopLeft, shopRight = Components.CreateColumns(TabObjects["Shop"])
@@ -1291,24 +1603,14 @@ buildShopButtons(shopRight, "Swords", {
 
 local pvpLeft, pvpRight = Components.CreateColumns(TabObjects["Pvp"])
 
-local function getPlayerList()
-    local list = {}
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LP then
-            table.insert(list, plr.Name)
-        end
-    end
-    return #list > 0 and list or { "None" }
-end
-
 local pvpTargetSec = Handler.Section(pvpLeft, "Target Selection")
-local initialPlayers = getPlayerList()
+local initialPlayers = getServerPlayers()
 _G.KuroPvp.TargetPlayer = initialPlayers[1]
 
 local playerDrop = pvpTargetSec:Dropdown("Select Player", "Choose target player in server", initialPlayers, _G.KuroPvp, "TargetPlayer", nil, true)
 pvpTargetSec:Button("Refresh Player List", "Update online players dropdown", "Refresh", function()
     if playerDrop and playerDrop.Refresh then
-        playerDrop:Refresh(getPlayerList())
+        playerDrop:Refresh(getServerPlayers())
     end
 end)
 pvpTargetSec:Toggle("Spectate Player", "Watch target player's camera", _G.KuroPvp, "Spectate", function(s)
@@ -1439,6 +1741,10 @@ end
 if Events and Events.Start then
     Events.Start(Webhook)
 end
+
+setProgress(100, "UI Ready")
+task.wait(0.2)
+destroyLoader()
 
 local okScript, errScript = pcall(function()
     return loadstring(game:HttpGet(ScriptsURL))()
