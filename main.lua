@@ -1,5 +1,11 @@
-local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local VirtualUser = game:GetService("VirtualUser")
+
+local LP = Players.LocalPlayer
 
 local function createDynamicLoader()
     local gui = Instance.new("ScreenGui")
@@ -10,14 +16,14 @@ local function createDynamicLoader()
     pcall(function()
         gui.Parent = (gethui and gethui()) or game:GetService("CoreGui")
     end)
-    if not gui.Parent and Players.LocalPlayer then
-        gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+    if not gui.Parent and LP then
+        gui.Parent = LP:WaitForChild("PlayerGui")
     end
 
     local pill = Instance.new("Frame")
     pill.AnchorPoint = Vector2.new(0.5, 0)
     pill.Position = UDim2.new(0.5, 0, 0, 8)
-    pill.Size = UDim2.fromOffset(235, 38)
+    pill.Size = UDim2.fromOffset(250, 38)
     pill.BackgroundColor3 = Color3.fromRGB(9, 10, 14)
     pill.BorderSizePixel = 0
     pill.ClipsDescendants = true
@@ -55,7 +61,7 @@ local function createDynamicLoader()
     pctText.TextXAlignment = Enum.TextXAlignment.Right
     pctText.Parent = pill
 
-        local barBg = Instance.new("Frame")
+    local barBg = Instance.new("Frame")
     barBg.Size = UDim2.new(1, -32, 0, 3)
     barBg.Position = UDim2.new(0, 16, 1, -6)
     barBg.BackgroundColor3 = Color3.fromRGB(25, 28, 38)
@@ -76,6 +82,12 @@ local function createDynamicLoader()
     barFillCorner.CornerRadius = UDim.new(1, 0)
     barFillCorner.Parent = barFill
 
+    local function destroyLoader()
+        if gui and gui.Parent then
+            gui:Destroy()
+        end
+    end
+
     local function setProgress(pct, msg)
         local safePct = math.floor(math.clamp(tonumber(pct) or 0, 0, 100))
         pctText.Text = tostring(safePct) .. "%"
@@ -87,42 +99,67 @@ local function createDynamicLoader()
         }):Play()
     end
 
-    return setProgress, function()
-        if gui and gui.Parent then
-            gui:Destroy()
-        end
+    local function failLoader(msg)
+        local errColor = Color3.fromRGB(244, 63, 94)
+        stroke.Color = errColor
+        pctText.TextColor3 = errColor
+        barFill.BackgroundColor3 = errColor
+        infoText.Text = msg or "Gagal memuat script"
+        task.delay(2.5, destroyLoader)
     end
+
+    return setProgress, destroyLoader, failLoader
 end
 
-local setProgress, destroyLoader = createDynamicLoader()
+local setProgress, destroyLoader, failLoader = createDynamicLoader()
+
+local function safeFetch(url, label)
+    local okFetch, source = pcall(game.HttpGet, game, url)
+    if not okFetch or type(source) ~= "string" or source == "" then
+        failLoader("Gagal unduh: " .. label)
+        warn("[KuroHub] HttpGet error (" .. label .. "): " .. tostring(source))
+        return nil
+    end
+
+    local chunk, compileErr = loadstring(source)
+    if type(chunk) ~= "function" then
+        failLoader("Syntax error: " .. label)
+        warn("[KuroHub] Compile error (" .. label .. "): " .. tostring(compileErr))
+        return nil
+    end
+
+    local okRun, result = pcall(chunk)
+    if not okRun then
+        failLoader("Runtime error: " .. label)
+        warn("[KuroHub] Execution error (" .. label .. "): " .. tostring(result))
+        return nil
+    end
+
+    return result
+end
+
+local function safeCall(fn, fallback, ...)
+    if type(fn) ~= "function" then
+        return fallback
+    end
+    local ok, res = pcall(fn, ...)
+    if ok and res ~= nil then
+        return res
+    end
+    return fallback
+end
+
 setProgress(15, "Mengunduh Library...")
 
 local LibraryURL = "https://raw.githubusercontent.com/YanKuro12/Library/main/main.lua"
 local ScriptsURL = "https://raw.githubusercontent.com/YanKuro12/Kuro-Hub/main/script.lua"
 
-local KuroLib = loadstring(game:HttpGet(LibraryURL))()
+local KuroLib = safeFetch(LibraryURL, "Library")
+if not KuroLib then
+    return
+end
+
 setProgress(45, "Memuat data & konfigurasi...")
-
-local Lighting = game:GetService("Lighting")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
-local VirtualUser = game:GetService("VirtualUser")
-
-local LP = Players.LocalPlayer
-
-local Theme = KuroLib.Theme
-local Components = KuroLib.Components
-local Window = KuroLib.Window
-local Webhook = KuroLib.Webhook
-local Events = KuroLib.Events
-local StatusLib = KuroLib.Status
-local QuestData = KuroLib.Quest
-local MaterialData = KuroLib.Material
-local NpcData = KuroLib.Npc
-local BossData = KuroLib.Boss
-local RecipesData = KuroLib.Recipes
-local SaveSystem = KuroLib.SaveSystem
-local Handler = KuroLib.Handler
 
 local SeaMap = {
     [2753915549] = 1,
@@ -132,16 +169,15 @@ local SeaMap = {
 }
 local CurrentSea = SeaMap[game.PlaceId] or 1
 
-local matList = MaterialData and MaterialData.GetList() or { "Leather" }
-local npcList = NpcData and NpcData.GetList(CurrentSea) or { "Blox Fruit Dealer" }
-local craftList = RecipesData and RecipesData.GetList("Craft") or { "Monster Magnet" }
-local upgradeList = RecipesData and RecipesData.GetList("Upgrade") or { "Cursed Dual Katana" }
+local matList = safeCall(KuroLib.Material and KuroLib.Material.GetList, { "Leather" })
+local npcList = safeCall(KuroLib.Npc and KuroLib.Npc.GetList, { "Blox Fruit Dealer" }, CurrentSea)
+local craftList = safeCall(KuroLib.Recipes and KuroLib.Recipes.GetList, { "Monster Magnet" }, "Craft")
+local upgradeList = safeCall(KuroLib.Recipes and KuroLib.Recipes.GetList, { "Cursed Dual Katana" }, "Upgrade")
 
 local bossList = { "All" }
-if BossData and BossData.GetList then
-    for _, bName in ipairs(BossData.GetList(CurrentSea)) do
-        table.insert(bossList, bName)
-    end
+local fetchedBosses = safeCall(KuroLib.Boss and KuroLib.Boss.GetList, {}, CurrentSea)
+for _, bName in ipairs(fetchedBosses) do
+    table.insert(bossList, bName)
 end
 
 _G.KuroQuest = QuestData
