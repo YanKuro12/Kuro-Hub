@@ -448,25 +448,6 @@ _G.KuroPvp = {
     EscapeHP = 35
 }
 
-_G.KuroSelectWeapon = "Melee"
-_G.KuroAutoEquip = true
-_G.KuroBasicAttack = true
-_G.KuroUseSkills = false
-_G.KuroDistX = 0
-_G.KuroDistY = 18
-_G.KuroDistZ = 0
-_G.KuroFarmHeight = 18
-_G.KuroAutoBuso = true
-_G.KuroAutoKen = false
-_G.KuroAutoRaceV3 = false
-_G.KuroAutoRaceV4 = false
-_G.KuroBringMob = true
-_G.KuroTweenSpeed = 300
-_G.KuroHold = { Z = 0, X = 0, C = 0, V = 0 }
-_G.KuroSelectedIslandEvent = "Mirage Island"
-_G.KuroAutoIslandEvent = false
-_G.KuroAntiAFK = true
-
 SaveSystem.CaptureDefaults()
 SaveSystem.Load(Theme)
 SaveSystem.StartAutoSave(Theme)
