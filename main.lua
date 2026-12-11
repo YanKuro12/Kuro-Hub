@@ -161,6 +161,17 @@ end
 
 setProgress(45, "Memuat data & konfigurasi...")
 
+local Theme = KuroLib.Theme
+local Components = KuroLib.Components
+local Window = KuroLib.Window
+local SaveSystem = KuroLib.SaveSystem
+local Handler = KuroLib.Handler
+local QuestData = KuroLib.Quest
+local MaterialData = KuroLib.Material
+local NpcData = KuroLib.Npc
+local BossData = KuroLib.Boss
+local RecipesData = KuroLib.Recipes
+
 local SeaMap = {
     [2753915549] = 1,
     [4442272183] = 2,
