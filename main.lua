@@ -113,15 +113,23 @@ end
 
 local setProgress, destroyLoader, failLoader = createDynamicLoader()
 
+
 local function safeFetch(url, label)
     local okFetch, source = pcall(game.HttpGet, game, url)
+
     if not okFetch or type(source) ~= "string" or source == "" then
         failLoader("Gagal unduh: " .. label)
         warn("[KuroHub] HttpGet error (" .. label .. "): " .. tostring(source))
         return nil
     end
 
-    local chunk, compileErr = loadstring(source)
+    local okCompile, chunk, compileErr = pcall(loadstring, source)
+
+    if not okCompile then
+        compileErr = chunk
+        chunk = nil
+    end
+
     if type(chunk) ~= "function" then
         failLoader("Syntax error: " .. label)
         warn("[KuroHub] Compile error (" .. label .. "): " .. tostring(compileErr))
@@ -129,9 +137,16 @@ local function safeFetch(url, label)
     end
 
     local okRun, result = pcall(chunk)
+
     if not okRun then
         failLoader("Runtime error: " .. label)
         warn("[KuroHub] Execution error (" .. label .. "): " .. tostring(result))
+        return nil
+    end
+
+    if type(result) ~= "table" then
+        failLoader("Invalid module: " .. label)
+        warn("[KuroHub] Module tidak mengembalikan table (" .. label .. "): " .. typeof(result))
         return nil
     end
 
