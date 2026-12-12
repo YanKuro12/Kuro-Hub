@@ -23,7 +23,6 @@ _G.KuroItems = _G.KuroItems or {}
 _G.KuroRaid = _G.KuroRaid or {}
 _G.KuroDungeon = _G.KuroDungeon or {}
 _G.KuroSea = _G.KuroSea or {}
-_G.KuroPH = _G.KuroPH or {}
 _G.KuroEvents = _G.KuroEvents or {}
 _G.KuroRace = _G.KuroRace or {}
 _G.KuroFruit = _G.KuroFruit or {}
