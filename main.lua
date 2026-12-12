@@ -483,7 +483,7 @@ Handler.Init(Theme, Components, SaveSystem)
 local function hasActiveFlight()
     local f, b, m, q, i, r, d, s, e, p, rc, fr, pv =
         _G.KuroFarm, _G.KuroBoss, _G.KuroMisc, _G.KuroQuests, _G.KuroItems,
-        _G.KuroRaid, _G.KuroDungeon, _G.KuroSea, _G.KuroEvents, _G.KuroPH,
+        _G.KuroRaid, _G.KuroDungeon, _G.KuroSea, _G.KuroEvents,
         _G.KuroRace, _G.KuroFruit, _G.KuroPvp
 
     return f.AutoLevel or f.AutoNearest or f.AutoMastery or f.AutoMaterial
