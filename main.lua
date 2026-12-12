@@ -187,6 +187,8 @@ local NpcData = KuroLib.Npc
 local BossData = KuroLib.Boss
 local RecipesData = KuroLib.Recipes
 local StatusLib = KuroLib.Status
+local Events = KuroLib.Events
+local Webhook = KuroLib.Webhook
 
 local SeaMap = {
     [2753915549] = 1,
