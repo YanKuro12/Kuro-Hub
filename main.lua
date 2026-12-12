@@ -974,13 +974,6 @@ local darkbeardSec = Handler.Section(bossRight, "Darkbeard (Sea 2)")
 darkbeardSec:Toggle("Auto Farm Darkbeard", "Defeat Darkbeard at Dark Arena", _G.KuroBoss, "AutoDarkbeard", stopFlyIfOff)
 darkbeardSec:Toggle("Auto Summon Darkbeard", "Insert Fist of Darkness at Dark Arena", _G.KuroBoss, "SummonDarkbeard")
 
-loclocal AllEvents = {
-    "None",
-    "Raid", "Tyrant", "Cake Prince", "Dough King", "Rip Indra", "Elite Hunter",
-    "Factory", "Pirate Raid", "Mirage Island", "Kitsune Island", "Prehistoric Island",
-    "Sea Beast", "Terror Shark", "Leviathan", "Ghost Ship"
-}
-
 local AllEvents = {
     "None",
     "Raid", "Tyrant", "Cake Prince", "Dough King", "Rip Indra", "Elite Hunter",
