@@ -313,19 +313,25 @@ _G.KuroItems = {
 }
 
 _G.KuroRaid = {
-    SelectedChip = "Flame",
-    AutoBuyChip = false,
-    AutoUnstoreChip = false,
-    AutoStart = false,
-    AutoLoop = false,
-    AutoLawRaid = false,
-    AutoNextIsland = false,
-    AutoClear = false,
-    KillAura = false,
-    BringMobs = true,
-    AutoAwaken = false,
-    SafeDodge = false,
-    SafeHP = 30
+    Chip = {
+        Selected = "Flame",
+        AutoBuy = false,
+        AutoUnstoreFruit = false,
+        AutoLawRaid = false
+    },
+    Flow = {
+        AutoStart = false,
+        AutoLoop = false,
+        AutoNextIsland = false,
+        AutoAwaken = false
+    },
+    Combat = {
+        AutoClear = false,
+        KillAura = false,
+        BringMobs = true,
+        SafeDodge = false,
+        SafeHP = 30
+    }
 }
 
 _G.KuroDungeon = {
