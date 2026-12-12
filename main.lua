@@ -1865,7 +1865,7 @@ if activeEventKey and activeEventData then
     Theme.List[activeEventData.theme.name] = activeEventData.theme
 end
 
-local themeNames = {}
+themeNames = {}
 for themeName in pairs(Theme.List) do
     table.insert(themeNames, themeName)
 end
