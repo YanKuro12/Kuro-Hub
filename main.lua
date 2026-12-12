@@ -221,6 +221,30 @@ _G.KuroWebhookConfig = {
     LevelUp = false
 }
 
+_G.KuroSettings = {
+    Combat = {
+        SelectWeapon = "Melee",
+        UseFruitM1 = true,
+        UseSkills = false,
+        Hold = { Z = 0, X = 0, C = 0, V = 0 }
+    },
+    Position = {
+        DistX = 0,
+        DistY = 18,
+        DistZ = 0
+    },
+    Buffs = {
+        AutoBuso = true,
+        AutoKen = false,
+        AutoRaceV3 = false,
+        AutoRaceV4 = false
+    },
+    Movement = {
+        BringMob = true,
+        TweenSpeed = 300
+    }
+}
+
 _G.KuroFarm = {
     AutoLevel = false,
     AcceptQuest = false,
