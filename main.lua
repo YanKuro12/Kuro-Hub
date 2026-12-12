@@ -186,6 +186,7 @@ local MaterialData = KuroLib.Material
 local NpcData = KuroLib.Npc
 local BossData = KuroLib.Boss
 local RecipesData = KuroLib.Recipes
+local StatusLib = KuroLib.Status
 
 local SeaMap = {
     [2753915549] = 1,
