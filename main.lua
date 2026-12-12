@@ -481,7 +481,7 @@ SaveSystem.StartAutoSave(Theme)
 Handler.Init(Theme, Components, SaveSystem)
 
 local function hasActiveFlight()
-    local f, b, m, q, i, r, d, s, e, p, rc, fr, pv =
+    local f, b, m, q, i, r, d, s, e, rc, fr, pv =
         _G.KuroFarm, _G.KuroBoss, _G.KuroMisc, _G.KuroQuests, _G.KuroItems,
         _G.KuroRaid, _G.KuroDungeon, _G.KuroSea, _G.KuroEvents,
         _G.KuroRace, _G.KuroFruit, _G.KuroPvp
@@ -500,7 +500,7 @@ local function hasActiveFlight()
         or s.AutoSeaEvent or s.AutoShipwreck or s.AutoTreasureIsland
         or _G.KuroAutoIslandEvent or e.FindKitsune or e.CollectEmber or e.TradeEmber or e.KitsuneStatue
         or e.FindMirage or e.MirageHighest or e.CollectBlueGear or e.FindGate or e.KillLeviathan or e.ShootHeart or e.IgniteTorches
-        or p.FindPrehistoric or p.StartPrehistoric or p.AutoCollectBones or p.AutoCollectEgg
+        or e.Prehistoric.Find or e.Prehistoric.Start or e.Prehistoric.CollectBones or e.Prehistoric.CollectEgg
         or rc.AutoV2 or rc.AutoV3 or rc.AutoPullLever or rc.AutoTrial or rc.AutoTrialKill or rc.AutoTrainV4
         or fr.AutoCollect or pv.TweenTarget or pv.AutoBounty
 end
