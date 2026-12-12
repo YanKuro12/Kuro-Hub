@@ -1830,21 +1830,21 @@ end)
 
 local themeSec = Components.CreateSection(settingsRight, Theme, "Appearance")
 
-local themeWrap = Instance.new("Frame")
+themeWrap = Instance.new("Frame")
 themeWrap.Name = "ThemeWrap"
 themeWrap.Size = UDim2.new(1, 0, 0, 0)
 themeWrap.AutomaticSize = Enum.AutomaticSize.Y
 themeWrap.BackgroundTransparency = 1
 themeWrap.Parent = themeSec
 
-local themePad = Instance.new("UIPadding")
+themePad = Instance.new("UIPadding")
 themePad.PaddingTop = UDim.new(0, 8)
 themePad.PaddingBottom = UDim.new(0, 8)
 themePad.PaddingLeft = UDim.new(0, 8)
 themePad.PaddingRight = UDim.new(0, 8)
 themePad.Parent = themeWrap
 
-local themeGrid = Instance.new("Frame")
+themeGrid = Instance.new("Frame")
 themeGrid.Name = "ThemeGrid"
 themeGrid.Size = UDim2.new(1, 0, 0, 0)
 themeGrid.AutomaticSize = Enum.AutomaticSize.Y
@@ -1852,7 +1852,7 @@ themeGrid.BackgroundTransparency = 1
 themeGrid.BorderSizePixel = 0
 themeGrid.Parent = themeWrap
 
-local themeGridLayout = Instance.new("UIGridLayout")
+themeGridLayout = Instance.new("UIGridLayout")
 themeGridLayout.Name = "ThemeGridLayout"
 themeGridLayout.CellSize = UDim2.new(0.5, -4, 0, 66)
 themeGridLayout.CellPadding = UDim2.new(0, 7, 0, 7)
