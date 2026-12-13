@@ -941,34 +941,34 @@ normalBossSec:Toggle("Hop Server If No Boss", "Server hop when target boss is ab
 local fSetLeft, fSetRight = Components.CreateColumns(TabObjects["Farm Settings"])
 
 combatSec = Handler.Section(fSetLeft, "Weapon & Attack")
-combatSec:Dropdown("Select Weapon", "Auto equip & M1 attack with chosen weapon", { "Melee", "Sword", "Blox Fruit", "Gun" }, _G, "KuroSelectWeapon")
-combatSec:Toggle("Use M1 Fruits", "Enable M1 basic attacks when Blox Fruit is selected", _G, "KuroUseFruitM1", nil, true)
-combatSec:Toggle("Use Skills", "Cast Z/X/C/V skills during farm", _G, "KuroUseSkills", nil, true)
+combatSec:Dropdown("Select Weapon", "Auto equip & M1 attack with chosen weapon", { "Melee", "Sword", "Blox Fruit", "Gun" }, _G.KuroSettings.Combat, "SelectWeapon")
+combatSec:Toggle("Use M1 Fruits", "Enable M1 basic attacks when Blox Fruit is selected", _G.KuroSettings.Combat, "UseFruitM1", nil, true)
+combatSec:Toggle("Use Skills", "Cast Z/X/C/V skills during farm", _G.KuroSettings.Combat, "UseSkills", nil, true)
 
 distSec = Handler.Section(fSetLeft, "Hover Position Offset")
-distSec:Slider("Offset X (Left / Right)", "Horizontal side offset", _G, "KuroDistX", -20, 20, 1)
-distSec:Slider("Offset Y (Height)", "Hover height above NPC/Boss", _G, "KuroDistY", 5, 35, 1, function(v)
+distSec:Slider("Offset X (Left / Right)", "Horizontal side offset", _G.KuroSettings.Position, "DistX", -20, 20, 1)
+distSec:Slider("Offset Y (Height)", "Hover height above NPC/Boss", _G.KuroSettings.Position, "DistY", 5, 35, 1, function(v)
     _G.KuroFarmHeight = v
 end)
-distSec:Slider("Offset Z (Front / Back)", "Forward/backward offset", _G, "KuroDistZ", -20, 20, 1)
+distSec:Slider("Offset Z (Front / Back)", "Forward/backward offset", _G.KuroSettings.Position, "DistZ", -20, 20, 1)
 
 statSec = Handler.Section(fSetLeft, "Auto Stat Allocation")
 statSec:Dropdown("Target Stat", "Stat category to upgrade", { "Melee", "Defense", "Sword", "Gun", "Blox Fruit" }, _G.KuroFarm, "StatTarget")
 statSec:Toggle("Auto Allocate Stats", "Spend available stat points automatically", _G.KuroFarm, "AutoStats")
 
 buffSec = Handler.Section(fSetRight, "Haki & Awakening Buffs")
-buffSec:Toggle("Auto Buso Haki", "Keep Armament Haki active", _G, "KuroAutoBuso", nil, true)
-buffSec:Toggle("Auto Ken Haki", "Keep Observation Haki active", _G, "KuroAutoKen", nil, true)
-buffSec:Toggle("Auto Race V3", "Trigger Race V3 skill automatically", _G, "KuroAutoRaceV3", nil, true)
-buffSec:Toggle("Auto Race V4", "Trigger Awakening transformation", _G, "KuroAutoRaceV4", nil, true)
+buffSec:Toggle("Auto Buso Haki", "Keep Armament Haki active", _G.KuroSettings.Buffs, "AutoBuso", nil, true)
+buffSec:Toggle("Auto Ken Haki", "Keep Observation Haki active", _G.KuroSettings.Buffs, "AutoKen", nil, true)
+buffSec:Toggle("Auto Race V3", "Trigger Race V3 skill automatically", _G.KuroSettings.Buffs, "AutoRaceV3", nil, true)
+buffSec:Toggle("Auto Race V4", "Trigger Awakening transformation", _G.KuroSettings.Buffs, "AutoRaceV4", nil, true)
 
 moveSec = Handler.Section(fSetRight, "Movement & Mob Magnet")
-moveSec:Toggle("Bring Mob", "Magnetize nearby mobs together", _G, "KuroBringMob", nil, true)
-moveSec:Slider("Tween Speed", "Flight movement speed", _G, "KuroTweenSpeed", 150, 350, 5)
+moveSec:Toggle("Bring Mob", "Magnetize nearby mobs together", _G.KuroSettings.Movement, "BringMob", nil, true)
+moveSec:Slider("Tween Speed", "Flight movement speed", _G.KuroSettings.Movement, "TweenSpeed", 150, 350, 5)
 
 holdSec = Handler.Section(fSetRight, "Skill Hold Duration (Sec)")
 for _, key in ipairs({ "Z", "X", "C", "V" }) do
-    holdSec:Slider("Hold " .. key, "Hold time in seconds", _G.KuroHold, key, 0, 3, 0.1)
+    holdSec:Slider("Hold " .. key, "Hold time in seconds", _G.KuroSettings.Combat.Hold, key, 0, 3, 0.1)
 end
 
 local bossLeft, bossRight = Components.CreateColumns(TabObjects["Boss Farm"])
