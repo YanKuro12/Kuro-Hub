@@ -572,6 +572,14 @@ if KuroWindow.BindHandler then
     KuroWindow:BindHandler(Handler)
 end
 
+if KuroWindow and KuroWindow.Main then
+    local mainStroke = KuroWindow.Main:FindFirstChildOfClass("UIStroke")
+    if mainStroke then
+        Theme.AttachHoverGlow(KuroWindow.Main, mainStroke)
+    end
+    Theme.Shimmer(KuroWindow.Main, 1.2, 4)
+end
+
 local Tabs = {
     { Name = "Home", Icon = "rbxassetid://10723407389" },
     { Name = "Status", Icon = "rbxassetid://10723346959" },
