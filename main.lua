@@ -1860,10 +1860,11 @@ themeGridLayout.FillDirectionMaxCells = 2
 themeGridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 themeGridLayout.Parent = themeGrid
 
-local activeEventKey, activeEventData = Theme.GetActiveEvent()
-if activeEventKey and activeEventData then
-    Theme.List[activeEventData.theme.name] = activeEventData.theme
+for eventKey, eventData in pairs(Theme.EventList) do
+    Theme.List[eventData.theme.name] = eventData.theme
 end
+
+local activeEventKey, activeEventData = Theme.GetActiveEvent()
 
 themeNames = {}
 for themeName in pairs(Theme.List) do
