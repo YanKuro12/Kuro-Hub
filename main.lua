@@ -902,12 +902,12 @@ matSec:Toggle("Auto Farm Material", "Farm mobs dropping selected material", _G.K
 matSec:Toggle("Auto Farm Bones", "Farm Haunted Castle mobs for Bones", _G.KuroFarm, "AutoBones", stopFlyIfOff)
 matSec:Toggle("Auto Farm Ectoplasm", "Farm Cursed Ship mobs for Ectoplasm", _G.KuroFarm, "AutoEctoplasm", stopFlyIfOff)
 
-local chestFishSec = Handler.Section(farmLeft, "Chest & Fishing")
+chestFishSec = Handler.Section(farmLeft, "Chest & Fishing")
 chestFishSec:Toggle("Auto Chest Tween", "Fly across map collecting chests", _G.KuroFarm, "AutoChest", stopFlyIfOff)
 chestFishSec:Toggle("Stop Chest on Rare Item", "Pause on God's Chalice or Fist of Darkness", _G.KuroFarm, "StopRareItem", nil, true)
 chestFishSec:Toggle("Auto Fishing", "Cast rod and reel fish automatically", _G.KuroFarm, "AutoFishing", stopFlyIfOff)
 
-local masterySec = Handler.Section(farmRight, "Mastery Farm")
+masterySec = Handler.Section(farmRight, "Mastery Farm")
 masterySec:Dropdown("Mastery Spot", "Select enemy group for mastery", { "Level", "Bones", "Cake" }, _G.KuroFarm, "MasteryMode", function(v)
     _G.KuroMasteryMode = v
 end)
@@ -917,7 +917,7 @@ masterySec:Toggle("Auto Mastery", "Switch to selected weapon at low mob HP", _G.
 end)
 masterySec:Slider("Skill Kill HP %", "Mob HP % threshold for mastery skill", _G.KuroFarm, "MasteryHealth", 5, 80, 5)
 
-local normalBossSec = Handler.Section(farmRight, "Normal Boss Farm")
+normalBossSec = Handler.Section(farmRight, "Normal Boss Farm")
 local normalBossDrop = normalBossSec:Dropdown("Select Normal Boss", "Choose regular boss target", bossList, _G.KuroFarm, "SelectedNormalBoss")
 normalBossSec:Button("Refresh Spawned Bosses", "Scan active bosses in current server", "Refresh", function()
     local found = { "All" }
@@ -940,40 +940,40 @@ normalBossSec:Toggle("Hop Server If No Boss", "Server hop when target boss is ab
 
 local fSetLeft, fSetRight = Components.CreateColumns(TabObjects["Farm Settings"])
 
-local combatSec = Handler.Section(fSetLeft, "Weapon & Attack")
+combatSec = Handler.Section(fSetLeft, "Weapon & Attack")
 combatSec:Dropdown("Select Weapon", "Auto equip & M1 attack with chosen weapon", { "Melee", "Sword", "Blox Fruit", "Gun" }, _G, "KuroSelectWeapon")
 combatSec:Toggle("Use M1 Fruits", "Enable M1 basic attacks when Blox Fruit is selected", _G, "KuroUseFruitM1", nil, true)
 combatSec:Toggle("Use Skills", "Cast Z/X/C/V skills during farm", _G, "KuroUseSkills", nil, true)
 
-local distSec = Handler.Section(fSetLeft, "Hover Position Offset")
+distSec = Handler.Section(fSetLeft, "Hover Position Offset")
 distSec:Slider("Offset X (Left / Right)", "Horizontal side offset", _G, "KuroDistX", -20, 20, 1)
 distSec:Slider("Offset Y (Height)", "Hover height above NPC/Boss", _G, "KuroDistY", 5, 35, 1, function(v)
     _G.KuroFarmHeight = v
 end)
 distSec:Slider("Offset Z (Front / Back)", "Forward/backward offset", _G, "KuroDistZ", -20, 20, 1)
 
-local statSec = Handler.Section(fSetLeft, "Auto Stat Allocation")
+statSec = Handler.Section(fSetLeft, "Auto Stat Allocation")
 statSec:Dropdown("Target Stat", "Stat category to upgrade", { "Melee", "Defense", "Sword", "Gun", "Blox Fruit" }, _G.KuroFarm, "StatTarget")
 statSec:Toggle("Auto Allocate Stats", "Spend available stat points automatically", _G.KuroFarm, "AutoStats")
 
-local buffSec = Handler.Section(fSetRight, "Haki & Awakening Buffs")
+buffSec = Handler.Section(fSetRight, "Haki & Awakening Buffs")
 buffSec:Toggle("Auto Buso Haki", "Keep Armament Haki active", _G, "KuroAutoBuso", nil, true)
 buffSec:Toggle("Auto Ken Haki", "Keep Observation Haki active", _G, "KuroAutoKen", nil, true)
 buffSec:Toggle("Auto Race V3", "Trigger Race V3 skill automatically", _G, "KuroAutoRaceV3", nil, true)
 buffSec:Toggle("Auto Race V4", "Trigger Awakening transformation", _G, "KuroAutoRaceV4", nil, true)
 
-local moveSec = Handler.Section(fSetRight, "Movement & Mob Magnet")
+moveSec = Handler.Section(fSetRight, "Movement & Mob Magnet")
 moveSec:Toggle("Bring Mob", "Magnetize nearby mobs together", _G, "KuroBringMob", nil, true)
 moveSec:Slider("Tween Speed", "Flight movement speed", _G, "KuroTweenSpeed", 150, 350, 5)
 
-local holdSec = Handler.Section(fSetRight, "Skill Hold Duration (Sec)")
+holdSec = Handler.Section(fSetRight, "Skill Hold Duration (Sec)")
 for _, key in ipairs({ "Z", "X", "C", "V" }) do
     holdSec:Slider("Hold " .. key, "Hold time in seconds", _G.KuroHold, key, 0, 3, 0.1)
 end
 
 local bossLeft, bossRight = Components.CreateColumns(TabObjects["Boss Farm"])
 
-local awkGlobalSec = Handler.Section(bossLeft, "Awakened Bosses Control")
+awkGlobalSec = Handler.Section(bossLeft, "Awakened Bosses Control")
 awkGlobalSec:Toggle("Auto All Awakened Bosses", "Prioritize rip_indra, Dough King, Tyrant & Darkbeard", _G.KuroBoss, "AutoAllAwakened", function(s)
     _G.KuroAutoAwakened = s
     stopFlyIfOff(s)
@@ -984,20 +984,20 @@ end)
 
 _G.KuroBoss.PotWeapons = { "Melee", "Sword", "Blox Fruit", "Gun" }
 
-local tyrantSec = Handler.Section(bossLeft, "Tyrant of the Skies")
+tyrantSec = Handler.Section(bossLeft, "Tyrant of the Skies")
 tyrantSec:Toggle("Auto Farm Tyrant", "Defeat Tyrant of the Skies in Tiki", _G.KuroBoss, "AutoTyrant", stopFlyIfOff)
 tyrantSec:Toggle("Auto Summon Tyrant", "Break eagle statues & trigger Tyrant ritual", _G.KuroBoss, "SummonTyrant")
 tyrantSec:Dropdown("Pot Breaker Weapons", "Rotate selected weapons & cast skills on pots", { "Melee", "Sword", "Blox Fruit", "Gun" }, _G.KuroBoss, "PotWeapons", nil, true)
 
-local reaperSec = Handler.Section(bossRight, "Soul Reaper (Sea 3)")
+reaperSec = Handler.Section(bossRight, "Soul Reaper (Sea 3)")
 reaperSec:Toggle("Auto Farm Soul Reaper", "Defeat Soul Reaper at Haunted Castle", _G.KuroBoss, "AutoSoulReaper", stopFlyIfOff)
 reaperSec:Toggle("Auto Summon Soul Reaper", "Roll Death King for Hallow Essence & summon", _G.KuroBoss, "SummonSoulReaper")
 
-local indraSec = Handler.Section(bossLeft, "rip_indra True Form")
+indraSec = Handler.Section(bossLeft, "rip_indra True Form")
 indraSec:Toggle("Auto Farm rip_indra", "Defeat rip_indra True Form at Castle", _G.KuroBoss, "AutoIndra", stopFlyIfOff)
 indraSec:Toggle("Auto Summon rip_indra", "Activate Haki buttons & place God's Chalice", _G.KuroBoss, "SummonIndra")
 
-local doughSec = Handler.Section(bossRight, "Dough King & Cake Prince")
+doughSec = Handler.Section(bossRight, "Dough King & Cake Prince")
 doughSec:Toggle("Auto Farm Dough King", "Defeat awakened Dough King in Mirror Dimension", _G.KuroBoss, "AutoDoughKing", stopFlyIfOff)
 doughSec:Toggle("Auto Farm Cake Prince", "Defeat Cake Prince in Dimensional Rift", _G.KuroBoss, "AutoCakePrince", stopFlyIfOff)
 doughSec:Toggle("Auto Summon Cake Boss", "Farm 500 mobs & open Cake portal automatically", _G.KuroBoss, "SummonCakeBoss")
@@ -1015,12 +1015,12 @@ local AllEvents = {
 
 local prioLeft, prioRight = Components.CreateColumns(TabObjects["Prioritas Farm"])
 
-local prioToggleSec = Handler.Section(prioLeft, "Priority Control")
+prioToggleSec = Handler.Section(prioLeft, "Priority Control")
 prioToggleSec:Toggle("Enable Priority", "Pause regular farm when event triggers", _G.KuroPriority, "Enabled")
 prioToggleSec:Toggle("Pause Farm on Low HP", "Fly high & regenerate when HP drops", _G.KuroPriority.Safety, "PauseLowHP")
 prioToggleSec:Slider("Safe HP Threshold %", "Minimum HP % before retreating", _G.KuroPriority.Safety, "SafeHP", 10, 80, 5)
 
-local dropdownRefs = {}
+dropdownRefs = {}
 
 local function preventDuplicate(selectedSlot, value)
     if value == "None" then return end
@@ -1034,7 +1034,7 @@ local function preventDuplicate(selectedSlot, value)
     end
 end
 
-local prioTargetSec = Handler.Section(prioRight, "Priority Tiers")
+prioTargetSec = Handler.Section(prioRight, "Priority Tiers")
 
 dropdownRefs.High = prioTargetSec:Dropdown("High Priority", "Slot 1 (Tertinggi)", AllEvents, _G.KuroPriority.Tiers, "High", function(v)
     preventDuplicate("High", v)
@@ -1050,18 +1050,18 @@ end)
 
 local miscLeft, miscRight = Components.CreateColumns(TabObjects["Misc Farm"])
 
-local resSec = Handler.Section(miscLeft, "Death King & Utilities")
+resSec = Handler.Section(miscLeft, "Death King & Utilities")
 resSec:Toggle("Auto Random Surprise", "Roll Death King surprise with Bones", _G.KuroMisc, "AutoSurprise")
 resSec:Toggle("Auto Observation (Ken) Farm", "Dodge attacks to level up Ken Haki", _G.KuroMisc, "AutoKenFarm", stopFlyIfOff)
 
-local miniEvSec = Handler.Section(miscRight, "World Mini-Events")
+miniEvSec = Handler.Section(miscRight, "World Mini-Events")
 miniEvSec:Toggle("Auto Factory", "Destroy Factory core in Sea 2", _G.KuroMisc, "AutoFactory", stopFlyIfOff)
 miniEvSec:Toggle("Auto Pirate Raid", "Defend Castle on the Sea in Sea 3", _G.KuroMisc, "AutoPirateRaid", stopFlyIfOff)
 miniEvSec:Toggle("Auto Elite Hunter", "Accept & hunt Elite Pirates automatically", _G.KuroMisc, "AutoElite", stopFlyIfOff)
 
 local questLeft, questRight = Components.CreateColumns(TabObjects["Quest"])
 
-local seaQuestSec = Handler.Section(questLeft, "Sea & Story Progression")
+seaQuestSec = Handler.Section(questLeft, "Sea & Story Progression")
 seaQuestSec:Toggle("Auto Saber Quest", "Complete Jungle puzzle & defeat Saber Expert", _G.KuroQuests, "AutoSaber", stopFlyIfOff)
 seaQuestSec:Toggle("Auto Pole V1", "Farm Thunder God for Pole V1", _G.KuroQuests, "AutoPole", stopFlyIfOff)
 seaQuestSec:Toggle("Auto Bartilo Quest", "Complete Sea 2 Bartilo & Swan Pirates", _G.KuroQuests, "AutoBartilo", stopFlyIfOff)
@@ -1069,14 +1069,14 @@ seaQuestSec:Toggle("Auto Colosseum Puzzle", "Solve Sea 2 Colosseum code automati
 seaQuestSec:Toggle("Auto Second Sea", "Complete Ice Admiral quest at Lv. 700", _G.KuroQuests, "AutoSecondSea", stopFlyIfOff)
 seaQuestSec:Toggle("Auto Third Sea", "Complete rip_indra quest at Lv. 1500", _G.KuroQuests, "AutoThirdSea", stopFlyIfOff)
 
-local secretQuestSec = Handler.Section(questLeft, "Secret Quest (Kaitun)")
+secretQuestSec = Handler.Section(questLeft, "Secret Quest (Kaitun)")
 secretQuestSec:Toggle("Auto Instinct V2", "Deliver fruits to Hungry Man & unlock Ken V2", _G.KuroQuests, "AutoInstinctV2", stopFlyIfOff)
 secretQuestSec:Toggle("Auto True Triple Katana", "Buy 3 legendary swords, 300 mastery & merge TTK", _G.KuroQuests, "AutoTTK", stopFlyIfOff)
 secretQuestSec:Toggle("Auto Dark Blade V3", "Complete Fist of Darkness Slayer skin quest", _G.KuroQuests, "AutoDarkBladeV3", stopFlyIfOff)
 secretQuestSec:Toggle("Auto Shark Anchor", "Craft Monster Magnet & defeat Anchored Terrorshark", _G.KuroQuests, "AutoSharkAnchor", stopFlyIfOff)
 secretQuestSec:Toggle("Auto Dragonheart & Dragonstorm", "Farm Dojo Belt, Eggs & Embers to craft both", _G.KuroQuests, "AutoDragonWeapons", stopFlyIfOff)
 
-local gearQuestSec = Handler.Section(questRight, "Weapons & Fighting Styles")
+gearQuestSec = Handler.Section(questRight, "Weapons & Fighting Styles")
 gearQuestSec:Toggle("Auto Godhuman Materials", "Farm missing materials & unlock Godhuman", _G.KuroQuests, "AutoGodhuman", stopFlyIfOff)
 gearQuestSec:Toggle("Auto Sanguine Art", "Gather Leviathan Heart & Dark Fragments", _G.KuroQuests, "AutoSanguine", stopFlyIfOff)
 gearQuestSec:Toggle("Auto Yama", "Pull Yama after 30 Elite Hunter kills", _G.KuroQuests, "AutoYama", stopFlyIfOff)
@@ -1088,14 +1088,14 @@ gearQuestSec:Toggle("Auto Dojo Belt", "Complete Dragon Dojo belt quests in Hydra
 
 local itemsLeft, itemsRight = Components.CreateColumns(TabObjects["Items"])
 
-local rareItemSec = Handler.Section(itemsLeft, "Dealers & Boss Drops")
+rareItemSec = Handler.Section(itemsLeft, "Dealers & Boss Drops")
 rareItemSec:Toggle("Auto Legendary Sword Dealer", "Buy rare swords when dealer spawns", _G.KuroItems, "AutoSwordDealer")
 rareItemSec:Toggle("Auto Haki Color Dealer", "Buy Legendary Aura colors when available", _G.KuroItems, "AutoHakiDealer")
 rareItemSec:Toggle("Auto Dark Coat", "Farm Darkbeard for Dark Coat", _G.KuroItems, "AutoDarkCoat", stopFlyIfOff)
 rareItemSec:Toggle("Auto Pale Scarf", "Farm Cake Prince for Pale Scarf", _G.KuroItems, "AutoPaleScarf", stopFlyIfOff)
 rareItemSec:Toggle("Auto Valkyrie Helm", "Farm rip_indra for Valkyrie Helm", _G.KuroItems, "AutoValkyrie", stopFlyIfOff)
 
-local craftSec = Handler.Section(itemsRight, "Kaitun Crafting & Blacksmith")
+craftSec = Handler.Section(itemsRight, "Kaitun Crafting & Blacksmith")
 craftSec:Dropdown("Select Craft Recipe", "Choose item from Recipes.lua", craftList, _G.KuroItems, "SelectedCraft")
 craftSec:Toggle("Auto Kaitun Craft Selected", "Farm missing materials & craft item automatically", _G.KuroItems, "AutoCraft", stopFlyIfOff)
 craftSec:Button("Craft Selected Now", "Craft selected item if materials are ready", "Craft", function()
@@ -1113,12 +1113,12 @@ end)
 
 local raidLeft, raidRight = Components.CreateColumns(TabObjects["Raid"])
 
-local raidChips = {
+raidChips = {
     "Flame", "Ice", "Quake", "Light", "Dark", "Spider",
     "Rumble", "Magma", "Buddha", "Sand", "Phoenix", "Dough"
 }
 
-local raidMainSec = Handler.Section(raidLeft, "Raid Setup & Chip")
+raidMainSec = Handler.Section(raidLeft, "Raid Setup & Chip")
 raidMainSec:Dropdown("Select Raid Chip", "Choose raid microchip element.", raidChips, _G.KuroRaid.Chip, "Selected")
 raidMainSec:Button("Buy Microchip Now", "Purchase selected raid microchip immediately.", "Buy", function()
     invokeComm("RaidsNpc", "Select", _G.KuroRaid.Chip.Selected)
@@ -1133,29 +1133,29 @@ end)
 raidMainSec:Toggle("Auto Start Raid", "Enter capsule & start raid automatically.", _G.KuroRaid.Flow, "AutoStart", stopFlyIfOff)
 raidMainSec:Toggle("Auto Loop Raid", "Continuously buy chip and repeat raids.", _G.KuroRaid.Flow, "AutoLoop")
 
-local lawRaidSec = Handler.Section(raidLeft, "Special Raids")
+lawRaidSec = Handler.Section(raidLeft, "Special Raids")
 lawRaidSec:Button("Buy Law Microchip (1,000 F)", "Purchase Order microchip for 1,000 Fragments.", "Buy", function()
     invokeComm("BlackbeardReward", "Microchip", "2")
 end)
 lawRaidSec:Toggle("Auto Law Raid", "Buy microchip, start & defeat Order in Sea 2.", _G.KuroRaid.Chip, "AutoLawRaid", stopFlyIfOff)
 
-local raidCombatSec = Handler.Section(raidRight, "Raid Combat & Progression")
+raidCombatSec = Handler.Section(raidRight, "Raid Combat & Progression")
 raidCombatSec:Toggle("Auto Next Island", "Fly automatically across Raid Islands 1 to 5.", _G.KuroRaid.Flow, "AutoNextIsland", stopFlyIfOff)
 raidCombatSec:Toggle("Auto Clear Raid Mobs", "Hover above & attack enemies in active island.", _G.KuroRaid.Combat, "AutoClear", stopFlyIfOff)
 raidCombatSec:Toggle("Raid Kill Aura", "Damage all enemies inside current raid island.", _G.KuroRaid.Combat, "KillAura", stopFlyIfOff)
 raidCombatSec:Toggle("Bring Raid Mobs", "Magnetize raid enemies together for faster clear.", _G.KuroRaid.Combat, "BringMobs", nil, true)
 
-local raidAwakenSec = Handler.Section(raidRight, "Awakening & Safety")
+raidAwakenSec = Handler.Section(raidRight, "Awakening & Safety")
 raidAwakenSec:Toggle("Auto Awaken Fruit", "Purchase awakening move after defeating raid boss.", _G.KuroRaid.Flow, "AutoAwaken")
 raidAwakenSec:Toggle("Auto Dodge Low HP", "Fly high above island when HP drops low.", _G.KuroRaid.Combat, "SafeDodge", nil, true)
 raidAwakenSec:Slider("Safe HP Threshold %", "Minimum HP % before retreating.", _G.KuroRaid.Combat, "SafeHP", 10, 80, 5)
 
 local dungeonLeft, dungeonRight = Components.CreateColumns(TabObjects["Dungeon"])
 
-local initialDungeonPlayers = getServerPlayers()
+initialDungeonPlayers = getServerPlayers()
 _G.KuroDungeon.SelectedMember = initialDungeonPlayers[1]
 
-local partySec = Handler.Section(dungeonLeft, "Private Party & Team")
+partySec = Handler.Section(dungeonLeft, "Private Party & Team")
 partySec:Dropdown("Party Mode", "Choose private team, solo, or public queue.", { "Private Team", "Solo Only", "Public" }, _G.KuroDungeon, "PartyMode")
 local partyDrop = partySec:Dropdown("Select Teammate", "Pick player from current server for your party.", initialDungeonPlayers, _G.KuroDungeon, "SelectedMember", nil, true)
 partySec:Button("Refresh Players", "Update online player list for party.", "Refresh", function()
@@ -1181,7 +1181,7 @@ end)
 partySec:Toggle("Auto Create & Invite Team", "Create private lobby and invite listed teammates.", _G.KuroDungeon, "AutoCreateParty")
 partySec:Toggle("Wait Until Team Joins", "Hold dungeon start until all teammates enter lobby.", _G.KuroDungeon, "WaitFullParty", nil, true)
 
-local dungeonMainSec = Handler.Section(dungeonLeft, "Dungeon Controls")
+dungeonMainSec = Handler.Section(dungeonLeft, "Dungeon Controls")
 dungeonMainSec:Button("Teleport to Dungeon Lobby", "Tween directly to the Dungeon entrance.", "Go", function()
     if _G.KuroScripts and _G.KuroScripts.TeleportToDungeon then
         _G.KuroScripts.TeleportToDungeon()
@@ -1195,7 +1195,7 @@ end)
 dungeonMainSec:Toggle("Auto Start / Ready", "Confirm ready check inside dungeon lobby.", _G.KuroDungeon, "AutoStart")
 dungeonMainSec:Toggle("Auto Replay Dungeon", "Automatically start next run after completion.", _G.KuroDungeon, "AutoReplay")
 
-local buffPickSec = Handler.Section(dungeonRight, "Auto Buff Selector")
+buffPickSec = Handler.Section(dungeonRight, "Auto Buff Selector")
 buffPickSec:Dropdown("Buff Priority", "Preferred upgrade card category after each stage.", {
     "Damage / Attack",
     "Blox Fruit",
@@ -1207,12 +1207,12 @@ buffPickSec:Dropdown("Buff Priority", "Preferred upgrade card category after eac
 buffPickSec:Toggle("Auto Pick Buff", "Automatically choose matching buff card each stage.", _G.KuroDungeon, "AutoPickBuff")
 buffPickSec:Toggle("Reroll If Buff Not Found", "Reroll stage cards when preferred buff is missing.", _G.KuroDungeon, "AutoRerollBuff", nil, true)
 
-local dungeonCombatSec = Handler.Section(dungeonRight, "Dungeon Combat")
+dungeonCombatSec = Handler.Section(dungeonRight, "Dungeon Combat")
 dungeonCombatSec:Toggle("Auto Clear Dungeon", "Fly above & defeat all dungeon waves.", _G.KuroDungeon, "AutoClear", stopFlyIfOff)
 dungeonCombatSec:Toggle("Dungeon Kill Aura", "Damage all enemies within dungeon arena.", _G.KuroDungeon, "KillAura", stopFlyIfOff)
 dungeonCombatSec:Toggle("Prioritize Dungeon Boss", "Target boss enemies first when spawned.", _G.KuroDungeon, "PrioritizeBoss", nil, true)
 
-local dungeonRewardSec = Handler.Section(dungeonRight, "Rewards & Safety")
+dungeonRewardSec = Handler.Section(dungeonRight, "Rewards & Safety")
 dungeonRewardSec:Toggle("Auto Collect Rewards", "Claim chests & drops upon completion.", _G.KuroDungeon, "AutoReward")
 dungeonRewardSec:Toggle("Auto Dodge Low HP", "Fly high & recover when HP drops low.", _G.KuroDungeon, "SafeDodge", nil, true)
 dungeonRewardSec:Slider("Safe HP Threshold %", "Minimum HP % before retreating.", _G.KuroDungeon, "SafeHP", 10, 80, 5)
