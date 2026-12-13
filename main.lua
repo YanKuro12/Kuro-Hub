@@ -630,208 +630,206 @@ local function createGridSection(parent, titleText, layoutOrder)
     return grid
 end
 
-local profileCard = Instance.new("Frame")
-profileCard.Name = "ProfileCard"
-profileCard.Size = UDim2.new(1, -5, 0, 66)
-profileCard.BackgroundColor3 = Theme.Current.surface
-profileCard.BorderSizePixel = 0
-profileCard.LayoutOrder = 1
-profileCard.Parent = TabObjects["Home"]
-Theme.Register(profileCard, "BackgroundColor3", "surface")
+local homeContainer = Instance.new("Frame")
+homeContainer.Size = UDim2.new(1, 0, 1, 0)
+homeContainer.BackgroundTransparency = 1
+homeContainer.Parent = TabObjects["Home"]
 
-local profileCorner = Instance.new("UICorner")
-profileCorner.CornerRadius = UDim.new(0, 10)
-profileCorner.Parent = profileCard
+local homeLayout = Instance.new("UIListLayout")
+homeLayout.Padding = UDim.new(0, 15)
+homeLayout.SortOrder = Enum.SortOrder.LayoutOrder
+homeLayout.Parent = homeContainer
 
-local profileStroke = Instance.new("UIStroke")
-profileStroke.Color = Theme.Current.border
-profileStroke.Thickness = 1
-profileStroke.Transparency = 0.4
-profileStroke.Parent = profileCard
-Theme.Register(profileStroke, "Color", "border")
+local homePad = Instance.new("UIPadding")
+homePad.PaddingTop = UDim.new(0, 10)
+homePad.PaddingLeft = UDim.new(0, 10)
+homePad.PaddingRight = UDim.new(0, 10)
+homePad.Parent = homeContainer
 
-local avatarImg = Instance.new("ImageLabel")
-avatarImg.Name = "Avatar"
-avatarImg.Size = UDim2.fromOffset(46, 46)
-avatarImg.Position = UDim2.fromOffset(10, 10)
-avatarImg.BackgroundColor3 = Theme.Current.surfaceAlt
-avatarImg.BorderSizePixel = 0
-avatarImg.Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(LP.UserId) .. "&w=150&h=150"
-avatarImg.Parent = profileCard
-Theme.Register(avatarImg, "BackgroundColor3", "surfaceAlt")
+local welcomeBox = Instance.new("Frame")
+welcomeBox.Size = UDim2.new(1, -5, 0, 110)
+welcomeBox.BackgroundColor3 = Theme.Current.surface
+welcomeBox.LayoutOrder = 1
+welcomeBox.Parent = homeContainer
+Theme.Register(welcomeBox, "BackgroundColor3", "surface")
 
-local avatarCorner = Instance.new("UICorner")
-avatarCorner.CornerRadius = UDim.new(1, 0)
-avatarCorner.Parent = avatarImg
+local boxCorner = Instance.new("UICorner")
+boxCorner.CornerRadius = UDim.new(0, 12)
+boxCorner.Parent = welcomeBox
 
-local avatarStroke = Instance.new("UIStroke")
-avatarStroke.Color = Theme.Current.accent
-avatarStroke.Thickness = 1.5
-avatarStroke.Parent = avatarImg
-Theme.Register(avatarStroke, "Color", "accent")
+local boxStroke = Instance.new("UIStroke")
+boxStroke.Color = Theme.Current.border
+boxStroke.Thickness = 1
+boxStroke.Transparency = 0.5
+boxStroke.Parent = welcomeBox
+Theme.Register(boxStroke, "Color", "border")
 
-local displayLabel = Instance.new("TextLabel")
-displayLabel.Name = "DisplayName"
-displayLabel.Size = UDim2.new(1, -175, 0, 20)
-displayLabel.Position = UDim2.fromOffset(66, 12)
-displayLabel.BackgroundTransparency = 1
-displayLabel.Text = LP.DisplayName
-displayLabel.TextColor3 = Theme.Current.text
-displayLabel.Font = Enum.Font.GothamBold
-displayLabel.TextSize = 14
-displayLabel.TextXAlignment = Enum.TextXAlignment.Left
-displayLabel.TextTruncate = Enum.TextTruncate.AtEnd
-displayLabel.Parent = profileCard
-Theme.Register(displayLabel, "TextColor3", "text")
+Theme.Shimmer(welcomeBox, 1.5, 4)
 
-local userLabel = Instance.new("TextLabel")
-userLabel.Name = "Username"
-userLabel.Size = UDim2.new(1, -175, 0, 16)
-userLabel.Position = UDim2.fromOffset(66, 34)
-userLabel.BackgroundTransparency = 1
-userLabel.Text = "@" .. LP.Name .. "  •  Sea " .. tostring(CurrentSea)
-userLabel.TextColor3 = Theme.Current.textMuted
-userLabel.Font = Enum.Font.Gotham
-userLabel.TextSize = 11
-userLabel.TextXAlignment = Enum.TextXAlignment.Left
-userLabel.TextTruncate = Enum.TextTruncate.AtEnd
-userLabel.Parent = profileCard
-Theme.Register(userLabel, "TextColor3", "textMuted")
+local welcomeTitle = Instance.new("TextLabel")
+welcomeTitle.Size = UDim2.new(1, -40, 0, 24)
+welcomeTitle.Position = UDim2.fromOffset(20, 20)
+welcomeTitle.BackgroundTransparency = 1
+welcomeTitle.Text = "Welcome back,"
+welcomeTitle.TextColor3 = Theme.Current.textMuted
+welcomeTitle.Font = Enum.Font.Gotham
+welcomeTitle.TextSize = 14
+welcomeTitle.TextXAlignment = Enum.TextXAlignment.Left
+welcomeTitle.Parent = welcomeBox
+Theme.Register(welcomeTitle, "TextColor3", "textMuted")
 
-local homeLeft, homeRight = Components.CreateColumns(TabObjects["Home"])
-if homeLeft.Parent and homeLeft.Parent ~= TabObjects["Home"] then
-    homeLeft.Parent.LayoutOrder = 2
-else
-    homeLeft.LayoutOrder = 2
-    homeRight.LayoutOrder = 3
-end
+local nameTitle = Instance.new("TextLabel")
+nameTitle.Size = UDim2.new(1, -40, 0, 36)
+nameTitle.Position = UDim2.fromOffset(20, 45)
+nameTitle.BackgroundTransparency = 1
+nameTitle.Text = LP.DisplayName
+nameTitle.TextColor3 = Theme.Current.accent
+nameTitle.Font = Enum.Font.GothamBold
+nameTitle.TextSize = 26
+nameTitle.TextXAlignment = Enum.TextXAlignment.Left
+nameTitle.Parent = welcomeBox
+Theme.Register(nameTitle, "TextColor3", "accent")
 
-local accGrid = createGridSection(homeLeft, "Account & Race", 1)
-local statLevel = Components.CreateStatCard(accGrid, Theme, "Level")
-local statBeli = Components.CreateStatCard(accGrid, Theme, "Beli")
-local statFragments = Components.CreateStatCard(accGrid, Theme, "Fragments")
-local statRace = Components.CreateStatCard(accGrid, Theme, "Race")
-local statRaceTier = Components.CreateStatCard(accGrid, Theme, "Race Tier")
-local statBounty = Components.CreateStatCard(accGrid, Theme, "Bounty / Honor")
+local tierBadge = Instance.new("TextLabel")
+tierBadge.Size = UDim2.fromOffset(80, 18)
+tierBadge.Position = UDim2.new(1, -100, 0, 20)
+tierBadge.BackgroundColor3 = Theme.Current.accent
+tierBadge.Text = "PREMIUM"
+tierBadge.TextColor3 = Theme.Current.bg
+tierBadge.Font = Enum.Font.GothamBold
+tierBadge.TextSize = 9
+tierBadge.Parent = welcomeBox
+Theme.Register(tierBadge, "BackgroundColor3", "accent")
+Theme.Register(tierBadge, "TextColor3", "bg")
 
-local quickSec = Handler.Section(homeLeft, "Quick Actions")
-quickSec.Raw.LayoutOrder = 2
-quickSec:Button("Rejoin Server", "Reconnect to current server", "Rejoin", function()
-    if _G.KuroScripts and _G.KuroScripts.RejoinServer then
-        _G.KuroScripts.RejoinServer()
+local tierCorner = Instance.new("UICorner")
+tierCorner.CornerRadius = UDim.new(0, 4)
+tierCorner.Parent = tierBadge
+
+local infoGrid = Instance.new("Frame")
+infoGrid.Size = UDim2.new(1, -5, 0, 0)
+infoGrid.AutomaticSize = Enum.AutomaticSize.Y
+infoGrid.BackgroundTransparency = 1
+infoGrid.LayoutOrder = 2
+infoGrid.Parent = homeContainer
+
+local gridLayout = Instance.new("UIGridLayout")
+gridLayout.CellSize = UDim2.new(0.33, -5, 0, 65)
+gridLayout.CellPadding = UDim.new(0, 8)
+gridLayout.Parent = infoGrid
+
+local statLevel = Components.CreateStatCard(infoGrid, Theme, "Level")
+local statBeli = Components.CreateStatCard(infoGrid, Theme, "Beli")
+local statFragments = Components.CreateStatCard(infoGrid, Theme, "Fragments")
+local statRace = Components.CreateStatCard(infoGrid, Theme, "Race")
+local statRaceTier = Components.CreateStatCard(infoGrid, Theme, "Race Tier")
+local statBounty = Components.CreateStatCard(infoGrid, Theme, "Bounty")
+
+task.spawn(function()
+    while task.wait(2) do
+        pcall(function()
+            local data = LP:FindFirstChild("Data")
+            if data then
+                if data:FindFirstChild("Level") then statLevel.set(tostring(data.Level.Value)) end
+                if data:FindFirstChild("Beli") then
+                    local b = data.Beli.Value
+                    local f = tostring(b)
+                    if b >= 1e9 then f = string.format("%.1fB", b/1e9)
+                    elseif b >= 1e6 then f = string.format("%.1fM", b/1e6)
+                    elseif b >= 1e3 then f = string.format("%.1fK", b/1e3) end
+                    statBeli.set("$" .. f)
+                end
+                if data:FindFirstChild("Fragments") then statFragments.set(tostring(data.Fragments.Value)) end
+                if data:FindFirstChild("Race") then statRace.set(tostring(data.Race.Value)) end
+            end
+        end)
     end
 end)
-quickSec:Button("Server Hop", "Switch to another public server", "Hop", function()
-    if _G.KuroScripts and _G.KuroScripts.ServerHop then
-        _G.KuroScripts.ServerHop()
-    end
+
+local settingsBtn = Instance.new("TextButton")
+settingsBtn.Size = UDim2.fromOffset(40, 40)
+settingsBtn.Position = UDim2.new(1, -15, 1, -15)
+settingsBtn.BackgroundColor3 = Theme.Current.surfaceAlt
+settingsBtn.Text = "S"
+settingsBtn.TextColor3 = Theme.Current.text
+settingsBtn.Font = Enum.Font.GothamBold
+settingsBtn.TextSize = 16
+settingsBtn.Parent = homeContainer
+Theme.Register(settingsBtn, "BackgroundColor3", "surfaceAlt")
+Theme.Register(settingsBtn, "TextColor3", "text")
+
+local btnCorner = Instance.new("UICorner")
+btnCorner.CornerRadius = UDim.new(0, 10)
+btnCorner.Parent = settingsBtn
+
+local accountPanel = Instance.new("Frame")
+accountPanel.Size = UDim2.new(1, 0, 1, 0)
+accountPanel.BackgroundColor3 = Theme.Current.bg
+accountPanel.BackgroundTransparency = 0.2
+accountPanel.Visible = false
+accountPanel.ZIndex = 100
+accountPanel.Parent = homeContainer
+Theme.Register(accountPanel, "BackgroundColor3", "bg")
+
+local panelCard = Instance.new("Frame")
+panelCard.Size = UDim2.new(1, -40, 1, -40)
+panelCard.Position = UDim2.new(0, 20, 0, 20)
+panelCard.BackgroundColor3 = Theme.Current.surface
+panelCard.ZIndex = 101
+panelCard.Parent = accountPanel
+Theme.Register(panelCard, "BackgroundColor3", "surface")
+
+local panelCorner = Instance.new("UICorner")
+panelCorner.CornerRadius = UDim.new(0, 12)
+panelCorner.Parent = panelCard
+
+local panelTitle = Instance.new("TextLabel")
+panelTitle.Size = UDim2.new(1, -40, 0, 30)
+panelTitle.Position = UDim2.new(0, 20, 0, 20)
+panelTitle.BackgroundTransparency = 1
+panelTitle.Text = "Account Settings"
+panelTitle.TextColor3 = Theme.Current.accent
+panelTitle.Font = Enum.Font.GothamBold
+panelTitle.TextSize = 16
+panelTitle.TextXAlignment = Enum.TextXAlignment.Left
+panelTitle.Parent = panelCard
+Theme.Register(panelTitle, "TextColor3", "accent")
+
+local closePanelBtn = Instance.new("TextButton")
+closePanelBtn.Size = UDim2.fromOffset(30, 30)
+closePanelBtn.Position = UDim2.new(1, -45, 0, 20)
+closePanelBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+closePanelBtn.Text = "X"
+closePanelBtn.TextColor3 = Color3.new(1, 1, 1)
+closePanelBtn.Font = Enum.Font.GothamBold
+closePanelBtn.TextSize = 16
+closePanelBtn.Parent = panelCard
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 8)
+closeCorner.Parent = closePanelBtn
+
+local detailsText = Instance.new("TextLabel")
+detailsText.Size = UDim2.new(1, -40, 1, -80)
+detailsText.Position = UDim2.new(0, 20, 0, 60)
+detailsText.BackgroundTransparency = 1
+detailsText.Text = "Access Key: KURO-1234-5678\nHWID: A1B2-C3D4-E5F6\nTier: PREMIUM\nExpired: Permanen"
+detailsText.TextColor3 = Theme.Current.text
+detailsText.Font = Enum.Font.Gotham
+detailsText.TextSize = 12
+detailsText.TextXAlignment = Enum.TextXAlignment.Left
+detailsText.TextYAlignment = Enum.TextYAlignment.Top
+detailsText.LineHeight = 1.5
+detailsText.Parent = panelCard
+Theme.Register(detailsText, "TextColor3", "text")
+
+settingsBtn.MouseButton1Click:Connect(function()
+    accountPanel.Visible = true
 end)
-quickSec:Button("FPS Boost", "Reduce textures & particles", "Boost", function()
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("BasePart") then
-            obj.Material = Enum.Material.SmoothPlastic
-        elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") then
-            obj.Enabled = false
-        end
-    end
+
+closePanelBtn.MouseButton1Click:Connect(function()
+    accountPanel.Visible = false
 end)
-
-local activeSec = Components.CreateSection(homeRight, Theme, "Script Active")
-local activeWrap = Instance.new("Frame")
-activeWrap.Name = "ActiveWrap"
-activeWrap.Size = UDim2.new(1, 0, 0, 0)
-activeWrap.AutomaticSize = Enum.AutomaticSize.Y
-activeWrap.BackgroundTransparency = 1
-activeWrap.Parent = activeSec
-
-local activePad = Instance.new("UIPadding")
-activePad.PaddingTop = UDim.new(0, 6)
-activePad.PaddingBottom = UDim.new(0, 6)
-activePad.PaddingLeft = UDim.new(0, 8)
-activePad.PaddingRight = UDim.new(0, 8)
-activePad.Parent = activeWrap
-
-local activeListLayout = Instance.new("UIListLayout")
-activeListLayout.Padding = UDim.new(0, 6)
-activeListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-activeListLayout.Parent = activeWrap
-
-local function renderActiveScripts(list)
-    for _, child in ipairs(activeWrap:GetChildren()) do
-        if child:IsA("Frame") then
-            child:Destroy()
-        end
-    end
-
-    if #list == 0 then
-        local emptyRow = Instance.new("Frame")
-        emptyRow.Size = UDim2.new(1, 0, 0, 32)
-        emptyRow.BackgroundColor3 = Theme.Current.surfaceAlt
-        emptyRow.BorderSizePixel = 0
-        emptyRow.Parent = activeWrap
-        Theme.Register(emptyRow, "BackgroundColor3", "surfaceAlt")
-
-        local c = Instance.new("UICorner")
-        c.CornerRadius = UDim.new(0, 7)
-        c.Parent = emptyRow
-
-        local lbl = Instance.new("TextLabel")
-        lbl.Size = UDim2.fromScale(1, 1)
-        lbl.BackgroundTransparency = 1
-        lbl.Text = "Tidak ada script aktif"
-        lbl.TextColor3 = Theme.Current.textMuted
-        lbl.Font = Enum.Font.Gotham
-        lbl.TextSize = 11
-        lbl.Parent = emptyRow
-        Theme.Register(lbl, "TextColor3", "textMuted")
-        return
-    end
-
-    for idx, featureName in ipairs(list) do
-        local row = Instance.new("Frame")
-        row.Name = "ActiveItem_" .. tostring(idx)
-        row.Size = UDim2.new(1, 0, 0, 30)
-        row.BackgroundColor3 = Theme.Current.surfaceAlt
-        row.BorderSizePixel = 0
-        row.LayoutOrder = idx
-        row.Parent = activeWrap
-        Theme.Register(row, "BackgroundColor3", "surfaceAlt")
-
-        local rowCorner = Instance.new("UICorner")
-        rowCorner.CornerRadius = UDim.new(0, 7)
-        rowCorner.Parent = row
-
-        local dot = Instance.new("Frame")
-        dot.Name = "Dot"
-        dot.Size = UDim2.fromOffset(7, 7)
-        dot.Position = UDim2.new(0, 10, 0.5, -3)
-        dot.BackgroundColor3 = Theme.Current.accent
-        dot.BorderSizePixel = 0
-        dot.Parent = row
-        Theme.Register(dot, "BackgroundColor3", "accent")
-
-        local dotCorner = Instance.new("UICorner")
-        dotCorner.CornerRadius = UDim.new(1, 0)
-        dotCorner.Parent = dot
-
-        local lbl = Instance.new("TextLabel")
-        lbl.Name = "Label"
-        lbl.Size = UDim2.new(1, -28, 1, 0)
-        lbl.Position = UDim2.fromOffset(24, 0)
-        lbl.BackgroundTransparency = 1
-        lbl.Text = featureName
-        lbl.TextColor3 = Theme.Current.text
-        lbl.Font = Enum.Font.GothamMedium
-        lbl.TextSize = 12
-        lbl.TextXAlignment = Enum.TextXAlignment.Left
-        lbl.TextTruncate = Enum.TextTruncate.AtEnd
-        lbl.Parent = row
-        Theme.Register(lbl, "TextColor3", "text")
-    end
-end
-
-Handler.OnActiveChanged(renderActiveScripts)
-renderActiveScripts(Handler.ActiveList)
 
 local localStatsGrid = createGridSection(TabObjects["Status"], "World & Server Status", 1)
 local statusCards = {
