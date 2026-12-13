@@ -698,22 +698,6 @@ userLabel.TextTruncate = Enum.TextTruncate.AtEnd
 userLabel.Parent = profileCard
 Theme.Register(userLabel, "TextColor3", "textMuted")
 
-local seaBadge = Instance.new("TextLabel")
-seaBadge.Size = UDim2.fromOffset(88, 24)
-seaBadge.Position = UDim2.new(1, -98, 0.5, -12)
-seaBadge.BackgroundColor3 = Theme.Current.surfaceAlt
-seaBadge.Text = "KuroHub v2"
-seaBadge.TextColor3 = Theme.Current.accent
-seaBadge.Font = Enum.Font.GothamBold
-seaBadge.TextSize = 11
-seaBadge.Parent = profileCard
-Theme.Register(seaBadge, "BackgroundColor3", "surfaceAlt")
-Theme.Register(seaBadge, "TextColor3", "accent")
-
-local badgeCorner = Instance.new("UICorner")
-badgeCorner.CornerRadius = UDim.new(0, 7)
-badgeCorner.Parent = seaBadge
-
 local homeLeft, homeRight = Components.CreateColumns(TabObjects["Home"])
 if homeLeft.Parent and homeLeft.Parent ~= TabObjects["Home"] then
     homeLeft.Parent.LayoutOrder = 2
