@@ -715,7 +715,7 @@ infoGrid.Parent = homeContainer
 
 local gridLayout = Instance.new("UIGridLayout")
 gridLayout.CellSize = UDim2.new(0.33, -5, 0, 65)
-gridLayout.CellPadding = UDim.new(0, 8)
+gridLayout.CellPadding = UDim2.new(0, 8)
 gridLayout.Parent = infoGrid
 
 local statLevel = Components.CreateStatCard(infoGrid, Theme, "Level")
