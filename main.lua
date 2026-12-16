@@ -635,141 +635,208 @@ homeContainer.Size = UDim2.new(1, 0, 1, 0)
 homeContainer.BackgroundTransparency = 1
 homeContainer.Parent = TabObjects["Home"]
 
+local homeScroll = Instance.new("ScrollingFrame")
+homeScroll.Size = UDim2.fromScale(1, 1)
+homeScroll.BackgroundTransparency = 1
+homeScroll.BorderSizePixel = 0
+homeScroll.ScrollBarThickness = 2
+homeScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+homeScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+homeScroll.Parent = homeContainer
+
 local homeLayout = Instance.new("UIListLayout")
-homeLayout.Padding = UDim.new(0, 15)
+homeLayout.Padding = UDim.new(0, 16)
 homeLayout.SortOrder = Enum.SortOrder.LayoutOrder
-homeLayout.Parent = homeContainer
+homeLayout.Parent = homeScroll
 
 local homePad = Instance.new("UIPadding")
-homePad.PaddingTop = UDim.new(0, 10)
-homePad.PaddingLeft = UDim.new(0, 10)
-homePad.PaddingRight = UDim.new(0, 10)
-homePad.Parent = homeContainer
+homePad.PaddingTop = UDim.new(0, 16)
+homePad.PaddingLeft = UDim.new(0, 16)
+homePad.PaddingRight = UDim.new(0, 16)
+homePad.Parent = homeScroll
 
-local welcomeBox = Instance.new("Frame")
-welcomeBox.Size = UDim2.new(1, -5, 0, 110)
-welcomeBox.BackgroundColor3 = Theme.Current.surface
-welcomeBox.LayoutOrder = 1
-welcomeBox.Parent = homeContainer
-Theme.Register(welcomeBox, "BackgroundColor3", "surface")
+local welcomeWrap = Instance.new("Frame")
+welcomeWrap.Size = UDim2.new(1, 0, 0, 0)
+welcomeWrap.AutomaticSize = Enum.AutomaticSize.Y
+welcomeWrap.BackgroundTransparency = 1
+welcomeWrap.LayoutOrder = 1
+welcomeWrap.Parent = homeScroll
 
-local boxCorner = Instance.new("UICorner")
-boxCorner.CornerRadius = UDim.new(0, 12)
-boxCorner.Parent = welcomeBox
-
-local boxStroke = Instance.new("UIStroke")
-boxStroke.Color = Theme.Current.border
-boxStroke.Thickness = 1
-boxStroke.Transparency = 0.5
-boxStroke.Parent = welcomeBox
-Theme.Register(boxStroke, "Color", "border")
-
-Theme.Shimmer(welcomeBox, 1.5, 4)
+local welcomeLayout = Instance.new("UIListLayout")
+welcomeLayout.Padding = UDim.new(0, 2)
+welcomeLayout.Parent = welcomeWrap
 
 local welcomeTitle = Instance.new("TextLabel")
-welcomeTitle.Size = UDim2.new(1, -40, 0, 24)
-welcomeTitle.Position = UDim2.fromOffset(20, 20)
+welcomeTitle.Size = UDim2.new(1, 0, 0, 18)
 welcomeTitle.BackgroundTransparency = 1
 welcomeTitle.Text = "Welcome back,"
 welcomeTitle.TextColor3 = Theme.Current.textMuted
 welcomeTitle.Font = Enum.Font.Gotham
-welcomeTitle.TextSize = 14
+welcomeTitle.TextSize = 13
 welcomeTitle.TextXAlignment = Enum.TextXAlignment.Left
-welcomeTitle.Parent = welcomeBox
-Theme.Register(welcomeTitle, "TextColor3", "textMuted")
+welcomeTitle.Parent = welcomeWrap
+
+local nameRow = Instance.new("Frame")
+nameRow.Size = UDim2.new(1, 0, 0, 34)
+nameRow.BackgroundTransparency = 1
+nameRow.Parent = welcomeWrap
 
 local nameTitle = Instance.new("TextLabel")
-nameTitle.Size = UDim2.new(1, -40, 0, 36)
-nameTitle.Position = UDim2.fromOffset(20, 45)
+nameTitle.Size = UDim2.new(1, -100, 1, 0)
 nameTitle.BackgroundTransparency = 1
 nameTitle.Text = LP.DisplayName
 nameTitle.TextColor3 = Theme.Current.accent
 nameTitle.Font = Enum.Font.GothamBold
 nameTitle.TextSize = 26
 nameTitle.TextXAlignment = Enum.TextXAlignment.Left
-nameTitle.Parent = welcomeBox
-Theme.Register(nameTitle, "TextColor3", "accent")
+nameTitle.Parent = nameRow
 
 local tierBadge = Instance.new("TextLabel")
-tierBadge.Size = UDim2.fromOffset(80, 18)
-tierBadge.Position = UDim2.new(1, -100, 0, 20)
+tierBadge.AnchorPoint = Vector2.new(1, 0.5)
+tierBadge.Position = UDim2.new(1, -4, 0.5, 0)
+tierBadge.Size = UDim2.fromOffset(88, 22)
 tierBadge.BackgroundColor3 = Theme.Current.accent
-tierBadge.Text = "PREMIUM"
+tierBadge.Text = "LOADING"
 tierBadge.TextColor3 = Theme.Current.bg
 tierBadge.Font = Enum.Font.GothamBold
 tierBadge.TextSize = 9
-tierBadge.Parent = welcomeBox
+tierBadge.Parent = nameRow
 Theme.Register(tierBadge, "BackgroundColor3", "accent")
 Theme.Register(tierBadge, "TextColor3", "bg")
 
 local tierCorner = Instance.new("UICorner")
-tierCorner.CornerRadius = UDim.new(0, 4)
+tierCorner.CornerRadius = UDim.new(0, 6)
 tierCorner.Parent = tierBadge
 
-local infoGrid = Instance.new("Frame")
-infoGrid.Size = UDim2.new(1, -5, 0, 0)
-infoGrid.AutomaticSize = Enum.AutomaticSize.Y
-infoGrid.BackgroundTransparency = 1
-infoGrid.LayoutOrder = 2
-infoGrid.Parent = homeContainer
+task.spawn(function()
+    while task.wait(1) do
+        local data = _G.KuroUserData
+        if data and data.tier then
+            tierBadge.Text = string.upper(data.tier)
+        end
+    end
+end)
+
+local statsLabel = Instance.new("TextLabel")
+statsLabel.Size = UDim2.new(1, 0, 0, 18)
+statsLabel.BackgroundTransparency = 1
+statsLabel.Text = "ACCOUNT STATS"
+statsLabel.TextColor3 = Theme.Current.textMuted
+statsLabel.Font = Enum.Font.GothamBold
+statsLabel.TextSize = 11
+statsLabel.TextXAlignment = Enum.TextXAlignment.Left
+statsLabel.LayoutOrder = 2
+statsLabel.Parent = homeScroll
+
+local statsGrid = Instance.new("Frame")
+statsGrid.Size = UDim2.new(1, 0, 0, 0)
+statsGrid.AutomaticSize = Enum.AutomaticSize.Y
+statsGrid.BackgroundTransparency = 1
+statsGrid.LayoutOrder = 3
+statsGrid.Parent = homeScroll
 
 local gridLayout = Instance.new("UIGridLayout")
-gridLayout.CellSize = UDim2.new(0.33, -5, 0, 65)
-gridLayout.CellPadding = UDim2.new(0, 8)
-gridLayout.Parent = infoGrid
+gridLayout.CellSize = UDim2.new(0.33, -6, 0, 72)
+gridLayout.CellPadding = UDim2.fromOffset(9, 9)
+gridLayout.Parent = statsGrid
 
-local statLevel = Components.CreateStatCard(infoGrid, Theme, "Level")
-local statBeli = Components.CreateStatCard(infoGrid, Theme, "Beli")
-local statFragments = Components.CreateStatCard(infoGrid, Theme, "Fragments")
-local statRace = Components.CreateStatCard(infoGrid, Theme, "Race")
-local statRaceTier = Components.CreateStatCard(infoGrid, Theme, "Race Tier")
-local statBounty = Components.CreateStatCard(infoGrid, Theme, "Bounty")
+local function makeStatBox(title)
+    local box = Instance.new("Frame")
+    box.BackgroundColor3 = Theme.Current.surface
+    box.BorderSizePixel = 0
+    box.Parent = statsGrid
+    Theme.Register(box, "BackgroundColor3", "surface")
+
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 8)
+    c.Parent = box
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Theme.Current.border
+    stroke.Thickness = 1
+    stroke.Transparency = 0.5
+    stroke.Parent = box
+    Theme.Register(stroke, "Color", "border")
+
+    local titleLbl = Instance.new("TextLabel")
+    titleLbl.Size = UDim2.new(1, -16, 0, 14)
+    titleLbl.Position = UDim2.fromOffset(8, 8)
+    titleLbl.BackgroundTransparency = 1
+    titleLbl.Text = title
+    titleLbl.TextColor3 = Theme.Current.textMuted
+    titleLbl.Font = Enum.Font.Gotham
+    titleLbl.TextSize = 9
+    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    titleLbl.Parent = box
+    Theme.Register(titleLbl, "TextColor3", "textMuted")
+
+    local valueLbl = Instance.new("TextLabel")
+    valueLbl.Size = UDim2.new(1, -16, 0, 28)
+    valueLbl.Position = UDim2.fromOffset(8, 26)
+    valueLbl.BackgroundTransparency = 1
+    valueLbl.Text = "..."
+    valueLbl.TextColor3 = Theme.Current.text
+    valueLbl.Font = Enum.Font.GothamBold
+    valueLbl.TextSize = 16
+    valueLbl.TextXAlignment = Enum.TextXAlignment.Left
+    valueLbl.TextTruncate = Enum.TextTruncate.AtEnd
+    valueLbl.Parent = box
+    Theme.Register(valueLbl, "TextColor3", "text")
+
+    return valueLbl
+end
+
+local valLevel = makeStatBox("LEVEL")
+local valBeli = makeStatBox("BELI")
+local valFragments = makeStatBox("FRAGMENTS")
+local valRace = makeStatBox("RACE")
+local valRaceTier = makeStatBox("RACE TIER")
+local valBounty = makeStatBox("BOUNTY")
 
 task.spawn(function()
     while task.wait(2) do
         pcall(function()
             local data = LP:FindFirstChild("Data")
             if data then
-                if data:FindFirstChild("Level") then statLevel.set(tostring(data.Level.Value)) end
+                if data:FindFirstChild("Level") then valLevel.Text = tostring(data.Level.Value) end
                 if data:FindFirstChild("Beli") then
                     local b = data.Beli.Value
                     local f = tostring(b)
                     if b >= 1e9 then f = string.format("%.1fB", b/1e9)
                     elseif b >= 1e6 then f = string.format("%.1fM", b/1e6)
                     elseif b >= 1e3 then f = string.format("%.1fK", b/1e3) end
-                    statBeli.set("$" .. f)
+                    valBeli.Text = "$" .. f
                 end
-                if data:FindFirstChild("Fragments") then statFragments.set(tostring(data.Fragments.Value)) end
-                if data:FindFirstChild("Race") then statRace.set(tostring(data.Race.Value)) end
+                if data:FindFirstChild("Fragments") then valFragments.Text = tostring(data.Fragments.Value) end
+                if data:FindFirstChild("Race") then valRace.Text = tostring(data.Race.Value) end
             end
         end)
     end
 end)
 
 local settingsBtn = Instance.new("TextButton")
-settingsBtn.Size = UDim2.fromOffset(40, 40)
-settingsBtn.Position = UDim2.new(1, -15, 1, -15)
+settingsBtn.Size = UDim2.fromOffset(36, 36)
+settingsBtn.Position = UDim2.new(1, -12, 1, -12)
 settingsBtn.BackgroundColor3 = Theme.Current.surfaceAlt
 settingsBtn.Text = "S"
 settingsBtn.TextColor3 = Theme.Current.text
 settingsBtn.Font = Enum.Font.GothamBold
-settingsBtn.TextSize = 16
+settingsBtn.TextSize = 14
 settingsBtn.Parent = homeContainer
 Theme.Register(settingsBtn, "BackgroundColor3", "surfaceAlt")
 Theme.Register(settingsBtn, "TextColor3", "text")
 
 local btnCorner = Instance.new("UICorner")
-btnCorner.CornerRadius = UDim.new(0, 10)
+btnCorner.CornerRadius = UDim.new(0, 8)
 btnCorner.Parent = settingsBtn
 
 local accountPanel = Instance.new("Frame")
 accountPanel.Size = UDim2.new(1, 0, 1, 0)
 accountPanel.BackgroundColor3 = Theme.Current.bg
-accountPanel.BackgroundTransparency = 0.2
+accountPanel.BackgroundTransparency = 0.15
 accountPanel.Visible = false
 accountPanel.ZIndex = 100
 accountPanel.Parent = homeContainer
-Theme.Register(accountPanel, "BackgroundColor3", "bg")
 
 local panelCard = Instance.new("Frame")
 panelCard.Size = UDim2.new(1, -40, 1, -40)
@@ -783,45 +850,149 @@ local panelCorner = Instance.new("UICorner")
 panelCorner.CornerRadius = UDim.new(0, 12)
 panelCorner.Parent = panelCard
 
+local panelStroke = Instance.new("UIStroke")
+panelStroke.Color = Theme.Current.accent
+panelStroke.Thickness = 1
+panelStroke.Transparency = 0.5
+panelStroke.Parent = panelCard
+Theme.Register(panelStroke, "Color", "accent")
+
+local panelHeader = Instance.new("Frame")
+panelHeader.Size = UDim2.new(1, 0, 0, 48)
+panelHeader.BackgroundColor3 = Theme.Current.surfaceAlt
+panelHeader.ZIndex = 102
+panelHeader.Parent = panelCard
+Theme.Register(panelHeader, "BackgroundColor3", "surfaceAlt")
+
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 12)
+headerCorner.Parent = panelHeader
+
+local headerFix = Instance.new("Frame")
+headerFix.Size = UDim2.new(1, 0, 0, 12)
+headerFix.Position = UDim2.new(0, 0, 1, -12)
+headerFix.BackgroundColor3 = Theme.Current.surfaceAlt
+headerFix.BorderSizePixel = 0
+headerFix.ZIndex = 102
+headerFix.Parent = panelHeader
+Theme.Register(headerFix, "BackgroundColor3", "surfaceAlt")
+
 local panelTitle = Instance.new("TextLabel")
-panelTitle.Size = UDim2.new(1, -40, 0, 30)
-panelTitle.Position = UDim2.new(0, 20, 0, 20)
+panelTitle.Size = UDim2.new(1, -80, 1, 0)
+panelTitle.Position = UDim2.fromOffset(16, 0)
 panelTitle.BackgroundTransparency = 1
 panelTitle.Text = "Account Settings"
 panelTitle.TextColor3 = Theme.Current.accent
 panelTitle.Font = Enum.Font.GothamBold
-panelTitle.TextSize = 16
+panelTitle.TextSize = 14
 panelTitle.TextXAlignment = Enum.TextXAlignment.Left
-panelTitle.Parent = panelCard
+panelTitle.ZIndex = 103
+panelTitle.Parent = panelHeader
 Theme.Register(panelTitle, "TextColor3", "accent")
 
 local closePanelBtn = Instance.new("TextButton")
-closePanelBtn.Size = UDim2.fromOffset(30, 30)
-closePanelBtn.Position = UDim2.new(1, -45, 0, 20)
-closePanelBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+closePanelBtn.Size = UDim2.fromOffset(28, 28)
+closePanelBtn.Position = UDim2.new(1, -36, 0.5, -14)
+closePanelBtn.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
 closePanelBtn.Text = "X"
 closePanelBtn.TextColor3 = Color3.new(1, 1, 1)
 closePanelBtn.Font = Enum.Font.GothamBold
-closePanelBtn.TextSize = 16
-closePanelBtn.Parent = panelCard
+closePanelBtn.TextSize = 14
+closePanelBtn.ZIndex = 103
+closePanelBtn.Parent = panelHeader
 
 local closeCorner = Instance.new("UICorner")
-closeCorner.CornerRadius = UDim.new(0, 8)
+closeCorner.CornerRadius = UDim.new(0, 6)
 closeCorner.Parent = closePanelBtn
 
-local detailsText = Instance.new("TextLabel")
-detailsText.Size = UDim2.new(1, -40, 1, -80)
-detailsText.Position = UDim2.new(0, 20, 0, 60)
-detailsText.BackgroundTransparency = 1
-detailsText.Text = "Access Key: KURO-1234-5678\nHWID: A1B2-C3D4-E5F6\nTier: PREMIUM\nExpired: Permanen"
-detailsText.TextColor3 = Theme.Current.text
-detailsText.Font = Enum.Font.Gotham
-detailsText.TextSize = 12
-detailsText.TextXAlignment = Enum.TextXAlignment.Left
-detailsText.TextYAlignment = Enum.TextYAlignment.Top
-detailsText.LineHeight = 1.5
-detailsText.Parent = panelCard
-Theme.Register(detailsText, "TextColor3", "text")
+local detailsScroll = Instance.new("ScrollingFrame")
+detailsScroll.Size = UDim2.new(1, -24, 1, -72)
+detailsScroll.Position = UDim2.new(0, 12, 0, 60)
+detailsScroll.BackgroundTransparency = 1
+detailsScroll.BorderSizePixel = 0
+detailsScroll.ScrollBarThickness = 2
+detailsScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+detailsScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+detailsScroll.ZIndex = 102
+detailsScroll.Parent = panelCard
+
+local detailsLayout = Instance.new("UIListLayout")
+detailsLayout.Padding = UDim.new(0, 10)
+detailsLayout.Parent = detailsScroll
+
+local function makeDetailCard(iconId, label)
+    local card = Instance.new("Frame")
+    card.Size = UDim2.new(1, -8, 0, 52)
+    card.BackgroundColor3 = Theme.Current.surfaceAlt
+    card.BorderSizePixel = 0
+    card.Parent = detailsScroll
+    Theme.Register(card, "BackgroundColor3", "surfaceAlt")
+
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 8)
+    c.Parent = card
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Theme.Current.border
+    stroke.Thickness = 1
+    stroke.Transparency = 0.5
+    stroke.Parent = card
+    Theme.Register(stroke, "Color", "border")
+
+    local iconLbl = Instance.new("ImageLabel")
+    iconLbl.Size = UDim2.fromOffset(28, 28)
+    iconLbl.Position = UDim2.new(0, 12, 0.5, -14)
+    iconLbl.BackgroundTransparency = 1
+    iconLbl.Image = iconId
+    iconLbl.ImageColor3 = Theme.Current.accent
+    iconLbl.ScaleType = Enum.ScaleType.Fit
+    iconLbl.Parent = card
+    Theme.Register(iconLbl, "ImageColor3", "accent")
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -56, 0, 12)
+    lbl.Position = UDim2.fromOffset(50, 8)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = label
+    lbl.TextColor3 = Theme.Current.textMuted
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 9
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = card
+    Theme.Register(lbl, "TextColor3", "textMuted")
+
+    local val = Instance.new("TextLabel")
+    val.Size = UDim2.new(1, -56, 0, 18)
+    val.Position = UDim2.fromOffset(50, 24)
+    val.BackgroundTransparency = 1
+    val.Text = "Loading..."
+    val.TextColor3 = Theme.Current.text
+    val.Font = Enum.Font.GothamBold
+    val.TextSize = 12
+    val.TextXAlignment = Enum.TextXAlignment.Left
+    val.TextTruncate = Enum.TextTruncate.AtEnd
+    val.Parent = card
+    Theme.Register(val, "TextColor3", "text")
+
+    return val
+end
+
+local keyRow = makeDetailCard("rbxassetid://10723364605", "ACCESS KEY")
+local hwidRow = makeDetailCard("rbxassetid://10723364957", "HWID")
+local tierRow = makeDetailCard("rbxassetid://10709818626", "TIER")
+local expiredRow = makeDetailCard("rbxassetid://10723356329", "EXPIRED")
+
+task.spawn(function()
+    while task.wait(1) do
+        local user = _G.KuroUserData
+        if user then
+            keyRow.Text = user.key or "Not available"
+            hwidRow.Text = user.hwid or "Not available"
+            tierRow.Text = string.upper(user.tier or "Not verified")
+            expiredRow.Text = user.expires or "Unknown"
+        end
+    end
+end)
 
 settingsBtn.MouseButton1Click:Connect(function()
     accountPanel.Visible = true
