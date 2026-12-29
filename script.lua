@@ -1271,3 +1271,527 @@ task.spawn(function()
         end)
     end
 end)
+
+task.spawn(function()
+    while Engine.Running do
+        task.wait(0.15)
+        pcall(function()
+            local sea = _G.KuroSea
+            local automation = sea.Automation or {}
+            local monsters = sea.Monsters or {}
+            local boat = sea.Boat or {}
+            local enemies = Workspace:FindFirstChild("Enemies")
+            local seaBeasts = Workspace:FindFirstChild("SeaBeasts")
+            local inSeaCombat = false
+
+            if monsters.Terrorshark and enemies then
+                local tShark = findNearestEnemy("Terrorshark", 3000)
+                if tShark then
+                    inSeaCombat = true
+                    engageTarget(tShark, false, 35)
+                end
+            end
+
+            if monsters.SeaBeast and seaBeasts then
+                for _, sb in ipairs(seaBeasts:GetChildren()) do
+                    local sbRoot = sb:FindFirstChild("HumanoidRootPart") or sb:FindFirstChildWhichIsA("BasePart")
+                    local sbHum = sb:FindFirstChildOfClass("Humanoid")
+                    if sbRoot and sbHum and sbHum.Health > 0 then
+                        inSeaCombat = true
+                        equipCategory(_G.KuroSettings.Combat.SelectWeapon or "Blox Fruit")
+                        maintainBuffs()
+                        Engine.TweenTo(sbRoot.CFrame * CFrame.new(0, 45, 0))
+                        Engine.IsAttacking = true
+                        task.spawn(castSkills)
+                        break
+                    end
+                end
+            end
+
+            if monsters.ShipRaid and enemies then
+                for _, ship in ipairs(enemies:GetChildren()) do
+                    if string.find(ship.Name, "Brigade", 1, true) or string.find(ship.Name, "Ship", 1, true) then
+                        local sPart = ship:FindFirstChildWhichIsA("BasePart")
+                        if sPart then
+                            inSeaCombat = true
+                            equipCategory(_G.KuroSettings.Combat.SelectWeapon or "Blox Fruit")
+                            Engine.TweenTo(sPart.CFrame * CFrame.new(0, 35, 0))
+                            Engine.IsAttacking = true
+                            task.spawn(castSkills)
+                            break
+                        end
+                    end
+                end
+            end
+
+            if monsters.Shark and enemies then
+                local shark = findMobFromList({ "Shark", "Piranha" })
+                if shark then
+                    inSeaCombat = true
+                    engageTarget(shark, false, 20)
+                end
+            end
+
+            if automation.AutoShipwreck or automation.AutoTreasureIsland or automation.AutoSeaDrops then
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if obj:IsA("BasePart") and string.find(obj.Name, "Chest", 1, true) and obj:FindFirstChild("TouchInterest") then
+                        Engine.TweenTo(obj.CFrame)
+                        break
+                    end
+                end
+            end
+
+            if boat.AutoSit and not (inSeaCombat and boat.FreezeCombat) then
+                local boats = Workspace:FindFirstChild("Boats")
+                if boats then
+                    for _, b in ipairs(boats:GetChildren()) do
+                        local owner = b:FindFirstChild("Owner")
+                        if owner and tostring(owner.Value) == LP.Name then
+                            local seat = b:FindFirstChildWhichIsA("VehicleSeat", true)
+                            local hum = getHumanoid()
+                            if seat and hum then
+                                if hum.SeatPart ~= seat then
+                                    Engine.TweenTo(seat.CFrame)
+                                else
+                                    seat.MaxSpeed = boat.Speed or 250
+                                    b:PivotTo(b:GetPivot() * CFrame.new(0, 0, -(boat.Speed or 250) * 0.15))
+                                end
+                            end
+                            break
+                        end
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+task.spawn(function()
+    while Engine.Running do
+        task.wait(0.15)
+        pcall(function()
+            local ev = _G.KuroEvents
+            local ph = ev.Prehistoric or {}
+            local kit = ev.Kitsune or {}
+            local mir = ev.Mirage or {}
+            local lev = ev.Leviathan or {}
+            local heart = ev.Heart or {}
+            local enemies = Workspace:FindFirstChild("Enemies")
+
+            if ph.Find then
+                Engine.TeleportToIslandEvent("Prehistoric Island")
+            end
+            if ph.Start then
+                invokeComm("PrehistoricEvent", "Start")
+            end
+            if ph.InstantKillGolem and enemies then
+                for _, g in ipairs(enemies:GetChildren()) do
+                    if string.find(g.Name, "Golem", 1, true) then
+                        local gHum = g:FindFirstChildOfClass("Humanoid")
+                        if gHum and gHum.Health > 0 then
+                            gHum.Health = 0
+                        end
+                    end
+                end
+            end
+            if ph.CollectBones and not ph.IgnoreBones then
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if obj:IsA("BasePart") and string.find(obj.Name, "Bone", 1, true) and obj:FindFirstChild("TouchInterest") then
+                        Engine.TweenTo(obj.CFrame)
+                        break
+                    end
+                end
+            end
+            if ph.CollectEgg and not ph.IgnoreEggs then
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if obj:IsA("BasePart") and string.find(obj.Name, "DragonEgg", 1, true) then
+                        Engine.TweenTo(obj.CFrame)
+                        break
+                    end
+                end
+            end
+            if ph.CraftMagnet then
+                invokeComm("CraftItem", "Craft", "Volcanic Magnet")
+            end
+
+            if kit.Find then
+                Engine.TeleportToIslandEvent("Kitsune Island")
+            end
+            if kit.CollectEmber then
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if obj:IsA("BasePart") and string.find(obj.Name, "Ember", 1, true) then
+                        Engine.TweenTo(obj.CFrame)
+                        break
+                    end
+                end
+            end
+            if kit.TradeEmber then
+                invokeComm("KitsuneStatuePray")
+            end
+            if kit.Statue then
+                local statue = Workspace:FindFirstChild("KitsuneStatue")
+                if statue then
+                    Engine.TweenTo(statue:GetPivot())
+                end
+            end
+
+            if mir.Find then
+                Engine.TeleportToIslandEvent("Mirage Island")
+            end
+            if mir.Highest then
+                local map = Workspace:FindFirstChild("Map")
+                local mirage = map and map:FindFirstChild("MysticIsland")
+                if mirage then
+                    Engine.TweenTo(mirage:GetPivot() * CFrame.new(0, 120, 0))
+                end
+            end
+            if mir.CollectBlueGear then
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if obj:IsA("BasePart") and string.find(obj.Name, "BlueGear", 1, true) then
+                        Engine.TweenTo(obj.CFrame)
+                        break
+                    end
+                end
+            end
+
+            if lev.TradeSpy then
+                invokeComm("InfoLeviathan", "2")
+            end
+            if lev.FindGate then
+                Engine.TeleportToIslandEvent("Frozen Dimension")
+            end
+            if lev.Kill and enemies then
+                local levi = findNearestEnemy("Leviathan", 4000)
+                if levi then
+                    engageTarget(levi, false, 40)
+                end
+            end
+            if heart.Shoot then
+                invokeComm("LeviathanHeart", "Shoot")
+            end
+            if heart.IgniteTorches then
+                invokeComm("DragonDojo", "IgniteTorch")
+            end
+        end)
+    end
+end)
+
+task.spawn(function()
+    while Engine.Running do
+        task.wait(0.35)
+        pcall(function()
+            local race = _G.KuroRace
+            local reroll = race.Reroll or {}
+            local prog = race.Progression or {}
+            local awk = race.Awakening or {}
+
+            if reroll.Auto and reroll.Target then
+                local data = LP:FindFirstChild("Data")
+                local raceVal = data and data:FindFirstChild("Race")
+                if raceVal and tostring(raceVal.Value) ~= reroll.Target then
+                    invokeComm("BlackbeardReward", "Reroll", "2")
+                end
+            end
+
+            if prog.AutoV2 then
+                local flowers = { "Flower1", "Flower2", "Flower3" }
+                for _, fName in ipairs(flowers) do
+                    local fl = Workspace:FindFirstChild(fName)
+                    if fl and fl:IsA("BasePart") and not hasToolNamed(fName) then
+                        Engine.TweenTo(fl.CFrame)
+                        break
+                    end
+                end
+                invokeComm("Alchemist", "1")
+                invokeComm("Alchemist", "2")
+            end
+
+            if prog.AutoV3 then
+                invokeComm("Wenlocktoad", "1")
+                invokeComm("Wenlocktoad", "2")
+            end
+
+            if prog.AutoPullLever then
+                Engine.TweenTo(CFrame.new(28575, 14936, 72))
+            end
+
+            if awk.AutoTrial then
+                local mob = findNearestEnemy(nil, 600)
+                if mob then
+                    engageTarget(mob, false, 20)
+                else
+                    Engine.TeleportToTrialDoor()
+                end
+            end
+
+            if awk.AutoTrialKill then
+                local hrp = getRoot()
+                if hrp then
+                    for _, plr in ipairs(Players:GetPlayers()) do
+                        if plr ~= LP and plr.Character then
+                            local pRoot = plr.Character:FindFirstChild("HumanoidRootPart")
+                            local pHum = plr.Character:FindFirstChildOfClass("Humanoid")
+                            if pRoot and pHum and pHum.Health > 0 and (hrp.Position - pRoot.Position).Magnitude <= 500 then
+                                equipCategory(_G.KuroSettings.Combat.SelectWeapon or "Melee")
+                                Engine.TweenTo(pRoot.CFrame * CFrame.new(0, 6, 0))
+                                Engine.IsAttacking = true
+                                task.spawn(castSkills)
+                                break
+                            end
+                        end
+                    end
+                end
+            end
+
+            if awk.AutoTrain then
+                _G.KuroSettings.Buffs.AutoRaceV4 = true
+                local mob = findNearestEnemy(nil, 1200)
+                if mob then
+                    engageTarget(mob, false, 20)
+                end
+            end
+
+            if awk.AutoBuyGear then
+                invokeComm("UpgradeRace", "Buy")
+            end
+        end)
+    end
+end)
+
+task.spawn(function()
+    while Engine.Running do
+        task.wait(0.5)
+        pcall(function()
+            local fruit = _G.KuroFruit
+
+            if fruit.AutoRandom then
+                invokeComm("Cousin", "Buy")
+            end
+
+            if fruit.AutoStore then
+                local containers = { LP:FindFirstChild("Backpack"), LP.Character }
+                for _, box in ipairs(containers) do
+                    if box then
+                        for _, item in ipairs(box:GetChildren()) do
+                            if item:IsA("Tool") and string.find(item.Name, "Fruit", 1, true) then
+                                local original = item:GetAttribute("OriginalName") or item.Name
+                                local stored = invokeComm("StoreFruit", original, item)
+                                if not stored and fruit.AutoDrop then
+                                    item.Parent = Workspace
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+
+            if fruit.AutoEat and fruit.SniperTarget then
+                local shortName = string.split(fruit.SniperTarget, "-")[1]
+                local containers = { LP:FindFirstChild("Backpack"), LP.Character }
+                for _, box in ipairs(containers) do
+                    if box then
+                        for _, item in ipairs(box:GetChildren()) do
+                            if item:IsA("Tool") and string.find(item.Name, shortName, 1, true) then
+                                local hum = getHumanoid()
+                                if hum then
+                                    hum:EquipTool(item)
+                                    task.wait(0.2)
+                                    item:Activate()
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+
+            local foundSpawned = false
+            for _, obj in ipairs(Workspace:GetChildren()) do
+                if string.find(obj.Name, "Fruit", 1, true) then
+                    local handle = obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart")
+                    if handle then
+                        foundSpawned = true
+                        if fruit.FruitESP and not handle:FindFirstChild("KuroFruitESP") then
+                            local bb = Instance.new("BillboardGui")
+                            bb.Name = "KuroFruitESP"
+                            bb.Size = UDim2.fromOffset(120, 30)
+                            bb.AlwaysOnTop = true
+                            bb.Parent = handle
+                            local lbl = Instance.new("TextLabel")
+                            lbl.Size = UDim2.fromScale(1, 1)
+                            lbl.BackgroundTransparency = 1
+                            lbl.TextColor3 = Color3.fromRGB(255, 220, 80)
+                            lbl.Font = Enum.Font.GothamBold
+                            lbl.TextSize = 12
+                            lbl.Text = obj.Name
+                            lbl.Parent = bb
+                        end
+                        local hrp = getRoot()
+                        if hrp then
+                            if fruit.AutoBring then
+                                handle.CFrame = hrp.CFrame
+                            elseif fruit.AutoCollect then
+                                Engine.TweenTo(handle.CFrame)
+                            end
+                        end
+                    end
+                end
+            end
+
+            if fruit.HopSpawnedFruit and not foundSpawned then
+                Engine.ServerHop()
+                task.wait(3)
+            end
+
+            if fruit.AutoBuySniper and fruit.SniperTarget then
+                invokeComm("PurchaseRawFruit", fruit.SniperTarget, false)
+                if fruit.CheckMirageStock then
+                    invokeComm("PurchaseRawFruit", fruit.SniperTarget, true)
+                end
+            end
+
+            if fruit.AutoUnstoreRaid then
+                unstoreCheapFruit()
+            end
+        end)
+    end
+end)
+
+task.spawn(function()
+    while Engine.Running do
+        task.wait(0.35)
+        pcall(function()
+            local items = _G.KuroItems
+            local qAuto = _G.KuroQuests
+            local pvp = _G.KuroPvp
+
+            if items.AutoSwordDealer then
+                invokeComm("LegendarySwordDealer", "1")
+                invokeComm("LegendarySwordDealer", "2")
+                invokeComm("LegendarySwordDealer", "3")
+            end
+            if items.AutoHakiDealer then
+                invokeComm("ColorsDealer", "1")
+                invokeComm("ColorsDealer", "2")
+            end
+            if items.AutoPaleScarf then
+                local cp = findNearestEnemy("Cake Prince", 4000)
+                if cp then engageTarget(cp, false, 30) end
+            end
+            if items.AutoDarkCoat then
+                local db = findNearestEnemy("Darkbeard", 4000)
+                if db then engageTarget(db, false, 28) end
+            end
+            if items.AutoValkyrie then
+                local indra = findNearestEnemy("rip_indra True Form", 4000)
+                if indra then engageTarget(indra, false, 30) end
+            end
+
+            if items.AutoCraft and items.SelectedCraft then
+                invokeComm("CraftItem", "Craft", items.SelectedCraft)
+            end
+            if items.AutoUpgrade and items.SelectedUpgrade then
+                invokeComm("Blacksmith", "Upgrade", items.SelectedUpgrade)
+            end
+
+            if qAuto.AutoSaber then
+                local saberExpert = findNearestEnemy("Saber Expert", 2000)
+                if saberExpert then engageTarget(saberExpert, false, 20) end
+            end
+            if qAuto.AutoPole then
+                local tg = findNearestEnemy("Thunder God", 2000)
+                if tg then engageTarget(tg, false, 20) end
+            end
+            if qAuto.AutoBartilo then
+                local jeremy = findNearestEnemy("Jeremy", 2000)
+                if jeremy then
+                    engageTarget(jeremy, false, 20)
+                else
+                    invokeComm("BartiloQuestProgress", "Bartilo")
+                end
+            end
+            if qAuto.AutoColosseum then
+                invokeComm("ColosseumQuest")
+            end
+            if qAuto.AutoSecondSea then
+                local iceAdm = findNearestEnemy("Ice Admiral", 2000)
+                if iceAdm then
+                    engageTarget(iceAdm, false, 20)
+                else
+                    invokeComm("DressrosaQuestProgress", "Dressrosa")
+                end
+            end
+            if qAuto.AutoThirdSea then
+                local rip = findNearestEnemy("rip_indra", 2000)
+                if rip then
+                    engageTarget(rip, false, 20)
+                else
+                    invokeComm("ZQuestProgress", "Check")
+                end
+            end
+            if qAuto.AutoYama then
+                invokeComm("EliteHunter", "Progress")
+                local elite = findMobFromList(EliteMobs)
+                if elite then engageTarget(elite, false, 20) end
+            end
+            if qAuto.AutoTushita then
+                local longma = findNearestEnemy("Longma", 3000)
+                if longma then engageTarget(longma, false, 20) end
+            end
+            if qAuto.AutoCDK then
+                invokeComm("CDKQuest", "Progress", "Good")
+                invokeComm("CDKQuest", "Progress", "Evil")
+            end
+            if qAuto.AutoSoulGuitar then
+                invokeComm("soulGuitarBuy", true)
+            end
+            if qAuto.AutoGodhuman then
+                invokeComm("BuyGodhuman")
+            end
+            if qAuto.AutoRainbowHaki then
+                invokeComm("HornedMan", "Bet")
+            end
+            if qAuto.AutoDojoBelt then
+                invokeComm("DojoTrainer", "Claim")
+            end
+
+            if pvp.TargetPlayer and pvp.TargetPlayer ~= "" then
+                local targetPlr = Players:FindFirstChild(pvp.TargetPlayer)
+                local tChar = targetPlr and targetPlr.Character
+                local tRoot = tChar and tChar:FindFirstChild("HumanoidRootPart")
+                local tHum = tChar and tChar:FindFirstChildOfClass("Humanoid")
+
+                if pvp.Spectate and tHum then
+                    Workspace.CurrentCamera.CameraSubject = tHum
+                end
+
+                if pvp.TweenTarget and tRoot and tHum and tHum.Health > 0 then
+                    if isLowHP(true, pvp.EscapeHP) then
+                        local hrp = getRoot()
+                        if hrp then
+                            Engine.TweenTo(CFrame.new(hrp.Position.X, hrp.Position.Y + 180, hrp.Position.Z))
+                        end
+                    else
+                        equipCategory(_G.KuroSettings.Combat.SelectWeapon or "Melee")
+                        Engine.TweenTo(tRoot.CFrame * CFrame.new(0, 6, 0))
+                        Engine.IsAttacking = true
+                        task.spawn(castSkills)
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+function Engine.Destroy()
+    Engine.Running = false
+    Engine.StopTween()
+    for _, conn in ipairs(Engine.Connections) do
+        if conn.Connected then
+            conn:Disconnect()
+        end
+    end
+    table.clear(Engine.Connections)
+end
+
+_G.KuroScripts = Engine
+return Engine
