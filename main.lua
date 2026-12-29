@@ -193,8 +193,7 @@ local Webhook = KuroLib.Webhook
 local SeaMap = {
     [2753915549] = 1,
     [4442272183] = 2,
-    [7449423635] = 3,
-    [85211729168715] = 3
+    [7449423635] = 3
 }
 local CurrentSea = SeaMap[game.PlaceId] or 1
 
